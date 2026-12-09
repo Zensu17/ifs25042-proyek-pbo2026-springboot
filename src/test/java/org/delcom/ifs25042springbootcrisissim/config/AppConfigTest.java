@@ -160,21 +160,23 @@ class AppConfigTest {
         MockHttpServletResponse staticRes = new MockHttpServletResponse();
         FilterChain staticChain = (req, res) -> {
             HttpServletResponse httpRes = (HttpServletResponse) res;
-            httpRes.setHeader("Cache-Control", "no-cache");
-            httpRes.addHeader("Cache-Control", "no-store");
+            httpRes.setHeader(StaticAssetCacheFilter.CACHE_CONTROL_HEADER, "no-cache");
+            httpRes.addHeader(StaticAssetCacheFilter.CACHE_CONTROL_HEADER, "no-store");
             httpRes.setHeader("X-Custom", "1");
             httpRes.addHeader("X-Extra", "2");
         };
         filter.doFilter(staticReq, staticRes, staticChain);
-        assertEquals(StaticAssetCacheFilter.IMMUTABLE_CACHE_CONTROL, staticRes.getHeader("Cache-Control"));
+        assertEquals(StaticAssetCacheFilter.IMMUTABLE_CACHE_CONTROL,
+                staticRes.getHeader(StaticAssetCacheFilter.CACHE_CONTROL_HEADER));
         assertEquals("1", staticRes.getHeader("X-Custom"));
         assertEquals("2", staticRes.getHeader("X-Extra"));
 
         MockHttpServletRequest dynamicReq = new MockHttpServletRequest("GET", "/login");
         MockHttpServletResponse dynamicRes = new MockHttpServletResponse();
-        FilterChain dynamicChain = (req, res) -> ((HttpServletResponse) res).setHeader("Cache-Control", "no-store");
+        FilterChain dynamicChain = (req, res) -> ((HttpServletResponse) res)
+                .setHeader(StaticAssetCacheFilter.CACHE_CONTROL_HEADER, "no-store");
         filter.doFilter(dynamicReq, dynamicRes, dynamicChain);
-        assertEquals("no-store", dynamicRes.getHeader("Cache-Control"));
+        assertEquals("no-store", dynamicRes.getHeader(StaticAssetCacheFilter.CACHE_CONTROL_HEADER));
     }
 
     private record FixedObjectProvider<T>(T value) implements ObjectProvider<T> {

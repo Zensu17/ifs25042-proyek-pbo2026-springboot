@@ -26,6 +26,8 @@ import org.delcom.ifs25042springbootcrisissim.usecase.UserUseCase;
 
 public class MainLayout extends AppLayout implements BeforeEnterObserver {
 
+    private static final String ARIA_LABEL = "aria-label";
+
     private final UserUseCase userUseCase;
     private final HorizontalLayout userBar = new HorizontalLayout();
     private final SideNav opsNav = new SideNav();
@@ -92,9 +94,9 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         menuHomeLink.getElement().setAttribute("title", "Kembali ke Menu Utama (Beranda Insiden)");
 
         opsNav.setWidthFull();
-        opsNav.getElement().setAttribute("aria-label", "Navigasi operasional");
+        opsNav.getElement().setAttribute(ARIA_LABEL, "Navigasi operasional");
         accountNav.setWidthFull();
-        accountNav.getElement().setAttribute("aria-label", "Navigasi akun");
+        accountNav.getElement().setAttribute(ARIA_LABEL, "Navigasi akun");
 
         Span opsLabel = new Span("Operasional");
         opsLabel.addClassName("crisis-nav-section-label");
@@ -115,7 +117,7 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
 
         Aside drawerContent = new Aside(menuHomeLink, opsLabel, opsNav, accountLabel, accountNav, drawerFlow);
         drawerContent.addClassName("crisis-drawer-content");
-        drawerContent.getElement().setAttribute("aria-label", "Navigasi dan panduan cepat");
+        drawerContent.getElement().setAttribute(ARIA_LABEL, "Navigasi dan panduan cepat");
         addToDrawer(drawerContent);
     }
 

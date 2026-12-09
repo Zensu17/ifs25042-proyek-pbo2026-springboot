@@ -81,6 +81,8 @@ import java.util.stream.Collectors;
 @PageTitle("Beranda Insiden | CrisisSim")
 public class CommandCenterView extends VerticalLayout implements BeforeEnterObserver {
 
+    private static final String INCIDENT_PHOTO_ALT_PREFIX = "Foto insiden ";
+
     private enum QuickFilter {
         ALL("Semua"),
         NEEDS_UNIT("Butuh Unit"),
@@ -385,7 +387,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
                 placeholder.getStyle().set("color", "var(--crisis-muted)");
                 return placeholder;
             }
-            Image thumb = new Image(incident.getCoverImagePath(), "Foto insiden " + incident.getTitle());
+            Image thumb = new Image(incident.getCoverImagePath(), INCIDENT_PHOTO_ALT_PREFIX + incident.getTitle());
             thumb.addClassName("crisis-cover-thumb");
             thumb.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
             return thumb;
@@ -603,7 +605,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
             Div topRow = new Div(badges);
             topRow.addClassName("crisis-card-top");
             if (incident.getCoverImagePath() != null && !incident.getCoverImagePath().isBlank()) {
-                Image thumb = new Image(incident.getCoverImagePath(), "Foto insiden " + incident.getTitle());
+                Image thumb = new Image(incident.getCoverImagePath(), INCIDENT_PHOTO_ALT_PREFIX + incident.getTitle());
                 thumb.addClassName("crisis-cover-thumb");
                 thumb.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
                 topRow.add(thumb);
@@ -1096,7 +1098,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         body.add(meta, details, desc);
 
         if (incident.getCoverImagePath() != null && !incident.getCoverImagePath().isBlank()) {
-            Image cover = new Image(incident.getCoverImagePath(), "Foto insiden " + incident.getTitle());
+            Image cover = new Image(incident.getCoverImagePath(), INCIDENT_PHOTO_ALT_PREFIX + incident.getTitle());
             cover.setMaxHeight("200px");
             cover.getStyle().set("border-radius", "8px").set("border", "1px solid var(--crisis-border)").set("cursor", "pointer");
             cover.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());

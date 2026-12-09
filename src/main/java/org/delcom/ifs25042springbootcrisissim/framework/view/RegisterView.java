@@ -4,11 +4,7 @@ import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Header;
-import com.vaadin.flow.component.html.Image;
-import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -30,31 +26,6 @@ import org.delcom.ifs25042springbootcrisissim.usecase.AuthUseCase;
 public class RegisterView extends Div implements BeforeEnterObserver {
 
     public RegisterView(AuthUseCase authUseCase) {
-        addClassName("crisis-auth-page");
-
-        Header topBar = new Header(new ThemeToggleButton());
-        topBar.addClassName("crisis-auth-topbar");
-
-        Image logo = new Image("favicon.svg", "");
-        logo.getElement().setAttribute("aria-hidden", "true");
-        logo.addClassName("crisis-auth-logo");
-        logo.setWidth("44px");
-        logo.setHeight("44px");
-
-        H1 brandTitle = new H1("CrisisSim");
-        brandTitle.getStyle()
-                .set("margin", "0")
-                .set("font-family", "var(--crisis-font-display)")
-                .set("font-size", "1.6rem")
-                .set("font-weight", "700")
-                .set("color", "var(--crisis-heading)");
-
-        Paragraph brandSub = new Paragraph("Posko Simulasi & Koordinasi Tanggap Bencana");
-        brandSub.getStyle().set("margin", "0").set("font-size", "0.9rem").set("color", "var(--crisis-muted)");
-
-        Div brandBlock = new Div(logo, brandTitle, brandSub);
-        brandBlock.addClassName("crisis-auth-brand");
-
         VerticalLayout card = new VerticalLayout();
         card.addClassName("crisis-auth-box");
         card.setPadding(false);
@@ -125,14 +96,7 @@ public class RegisterView extends Div implements BeforeEnterObserver {
         loginLink.getStyle().set("align-self", "center").set("margin-top", "0.45rem").set("font-size", "0.88rem");
 
         card.add(title, subtitle, usernameField, fullNameField, passwordField, progressBar, registerButton, loginLink);
-
-        Paragraph caption = new Paragraph("Simulasi Banjir, Gempa Bumi, dan Karhutla dengan penugasan armada respon.");
-        caption.addClassName("crisis-auth-caption");
-
-        Main authMain = new Main(brandBlock, card, caption);
-        authMain.addClassName("crisis-auth-main");
-
-        add(topBar, authMain);
+        ViewStyles.buildAuthPageShell(this, card);
     }
 
     @Override

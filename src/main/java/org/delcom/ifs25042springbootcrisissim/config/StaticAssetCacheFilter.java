@@ -17,6 +17,7 @@ import java.util.Set;
 public class StaticAssetCacheFilter extends OncePerRequestFilter {
 
     static final String IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+    static final String CACHE_CONTROL_HEADER = "Cache-Control";
     private static final Set<String> EXACT_STATIC_PATHS = Set.of("/styles.css", "/favicon.svg", "/favicon.ico");
 
     @Override
@@ -27,18 +28,18 @@ public class StaticAssetCacheFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
             return;
         }
-        response.setHeader("Cache-Control", IMMUTABLE_CACHE_CONTROL);
+        response.setHeader(CACHE_CONTROL_HEADER, IMMUTABLE_CACHE_CONTROL);
         HttpServletResponseWrapper wrapped = new HttpServletResponseWrapper(response) {
             @Override
             public void setHeader(String name, String value) {
-                if (!"Cache-Control".equalsIgnoreCase(name)) {
+                if (!CACHE_CONTROL_HEADER.equalsIgnoreCase(name)) {
                     super.setHeader(name, value);
                 }
             }
 
             @Override
             public void addHeader(String name, String value) {
-                if (!"Cache-Control".equalsIgnoreCase(name)) {
+                if (!CACHE_CONTROL_HEADER.equalsIgnoreCase(name)) {
                     super.addHeader(name, value);
                 }
             }
