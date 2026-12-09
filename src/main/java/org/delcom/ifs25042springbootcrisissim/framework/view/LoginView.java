@@ -32,13 +32,9 @@ public class LoginView extends Div implements BeforeEnterObserver {
         card.setSpacing(true);
 
         H2 title = new H2("Masuk");
-        title.getStyle()
-                .set("margin", "0")
-                .set("font-family", "var(--crisis-font-display)")
-                .set("font-size", "1.35rem")
-                .set("color", "var(--crisis-heading)");
+        title.addClassName("crisis-auth-title");
         Paragraph subtitle = new Paragraph("Masukkan username dan password operator Anda.");
-        subtitle.getStyle().set("margin", "0 0 0.25rem 0").set("color", "var(--crisis-muted)").set("font-size", "0.86rem");
+        subtitle.addClassName("crisis-auth-subtitle");
 
         TextField usernameField = new TextField("Username");
         usernameField.setId("login-username-field");
@@ -90,7 +86,7 @@ public class LoginView extends Div implements BeforeEnterObserver {
         passwordField.addKeyPressListener(Key.ENTER, e -> submitLogin.run());
 
         RouterLink registerLink = new RouterLink("Belum punya akun? Daftar di sini", RegisterView.class);
-        registerLink.getStyle().set("align-self", "center").set("margin-top", "0.45rem").set("font-size", "0.88rem");
+        registerLink.addClassName("crisis-auth-switch-link");
 
         card.add(title, subtitle, usernameField, passwordField, progressBar, loginButton, registerLink);
         ViewStyles.buildAuthPageShell(this, card);

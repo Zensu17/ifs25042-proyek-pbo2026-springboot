@@ -24,6 +24,8 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
 
 public final class ViewStyles {
 
+    private static final String STYLE_COLOR = "color";
+
     public record MetricItem(String label, String value, String detail, boolean critical) {
         public MetricItem(String label, String value, String detail) {
             this(label, value, detail, false);
@@ -56,15 +58,10 @@ public final class ViewStyles {
         logo.setHeight("44px");
 
         H1 brandTitle = new H1("CrisisSim");
-        brandTitle.getStyle()
-                .set("margin", "0")
-                .set("font-family", "var(--crisis-font-display)")
-                .set("font-size", "1.6rem")
-                .set("font-weight", "700")
-                .set("color", "var(--crisis-heading)");
+        brandTitle.addClassName("crisis-auth-brand-title");
 
         Paragraph brandSub = new Paragraph("Posko Simulasi & Koordinasi Tanggap Bencana");
-        brandSub.getStyle().set("margin", "0").set("font-size", "0.9rem").set("color", "var(--crisis-muted)");
+        brandSub.addClassName("crisis-auth-brand-sub");
 
         Div brandBlock = new Div(logo, brandTitle, brandSub);
         brandBlock.addClassName("crisis-auth-brand");
@@ -108,9 +105,9 @@ public final class ViewStyles {
         num.addClassName("crisis-guide-num");
 
         Span titleSpan = new Span(title);
-        titleSpan.getStyle().set("font-weight", "600").set("font-size", "0.86rem").set("color", "var(--crisis-ink)");
+        titleSpan.getStyle().set("font-weight", "600").set("font-size", "0.86rem").set(STYLE_COLOR, "var(--crisis-ink)");
         Span descSpan = new Span(description);
-        descSpan.getStyle().set("font-size", "0.8rem").set("color", "var(--crisis-muted)");
+        descSpan.getStyle().set("font-size", "0.8rem").set(STYLE_COLOR, "var(--crisis-muted)");
 
         VerticalLayout text = new VerticalLayout(titleSpan, descSpan);
         text.setPadding(false);
@@ -228,7 +225,7 @@ public final class ViewStyles {
         dialog.setWidth("min(440px, 95vw)");
 
         Paragraph text = new Paragraph(message);
-        text.getStyle().set("margin", "0").set("color", "var(--crisis-muted)").set("line-height", "1.5");
+        text.getStyle().set("margin", "0").set(STYLE_COLOR, "var(--crisis-muted)").set("line-height", "1.5");
 
         Button cancelBtn = new Button("Batal", e -> dialog.close());
         Button confirmBtn = new Button(confirmLabel, VaadinIcon.TRASH.create(), e -> {

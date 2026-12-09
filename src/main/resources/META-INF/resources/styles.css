@@ -1291,6 +1291,39 @@ vaadin-button.crisis-prompt-chip {
   box-shadow: var(--crisis-shadow-sm);
 }
 
+.crisis-auth-brand-title {
+  margin: 0;
+  font-family: var(--crisis-font-display);
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--crisis-heading);
+}
+
+.crisis-auth-brand-sub {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--crisis-muted);
+}
+
+.crisis-auth-title {
+  margin: 0;
+  font-family: var(--crisis-font-display);
+  font-size: 1.35rem;
+  color: var(--crisis-heading);
+}
+
+.crisis-auth-subtitle {
+  margin: 0 0 0.25rem 0;
+  color: var(--crisis-muted);
+  font-size: 0.86rem;
+}
+
+.crisis-auth-switch-link {
+  align-self: center;
+  margin-top: 0.45rem;
+  font-size: 0.88rem;
+}
+
 .crisis-auth-box {
   width: 100%;
   max-width: 430px;
