@@ -165,8 +165,9 @@ public class DashboardCharts extends Div {
                   const data = window.__crisisLatestChartData;
                   if (!data || !window.Chart) return;
                   const dark = (document.documentElement.getAttribute('theme') || '').includes('dark');
-                  const textColor = dark ? '#C6D4D6' : '#334147';
-                  const gridColor = dark ? 'rgba(147, 164, 168, 0.16)' : 'rgba(17, 24, 28, 0.08)';
+                  const borderColor = dark ? '#E8E3D9' : '#111315';
+                  const textColor = dark ? '#E5E0D5' : '#181A1F';
+                  const gridColor = dark ? 'rgba(232, 227, 217, 0.16)' : 'rgba(17, 19, 21, 0.14)';
                   const riskCanvas = document.getElementById('crisis-risk-chart');
                   const fleetCanvas = document.getElementById('crisis-fleet-chart');
                   if (!riskCanvas || !fleetCanvas) return;
@@ -181,9 +182,9 @@ public class DashboardCharts extends Div {
                     window.__crisisRiskChart.destroy();
                   }
                   if (data.riskLabels.length > 0) {
-                    const highColor = dark ? '#F87171' : '#DC2626';
-                    const midColor = dark ? '#FBBF24' : '#D97706';
-                    const lowColor = dark ? '#34D399' : '#16A34A';
+                    const highColor = dark ? '#F87171' : '#C81E1E';
+                    const midColor = '#FFD23F';
+                    const lowColor = dark ? '#34D399' : '#15803D';
                     const barColors = data.riskScores.map(v => v >= 7.5 ? highColor : (v >= 4.0 ? midColor : lowColor));
                     window.__crisisRiskChart = new window.Chart(riskCanvas.getContext('2d'), {
                       type: 'bar',
@@ -193,7 +194,9 @@ public class DashboardCharts extends Div {
                           label: 'Indeks Bahaya',
                           data: data.riskScores,
                           backgroundColor: barColors,
-                          borderRadius: 6,
+                          borderColor: borderColor,
+                          borderWidth: 2,
+                          borderRadius: 3,
                           barThickness: 18
                         }]
                       },
@@ -222,8 +225,9 @@ public class DashboardCharts extends Div {
                       labels: hasFleet ? ['Siaga', 'Bertugas', 'Perawatan'] : ['Belum Ada Unit'],
                       datasets: [{
                         data: hasFleet ? data.fleetCounts : [1],
-                        backgroundColor: hasFleet ? (dark ? ['#34D399', '#2DD4BF', '#64748B'] : ['#16A34A', '#0F766E', '#78858B']) : [dark ? '#1E2A2F' : '#DCE1DF'],
-                        borderWidth: 0
+                        backgroundColor: hasFleet ? (dark ? ['#34D399', '#2DD4BF', '#FFD23F'] : ['#15803D', '#0D6B63', '#FFD23F']) : [dark ? '#262B33' : '#EDE5D6'],
+                        borderColor: borderColor,
+                        borderWidth: 2
                       }]
                     },
                     options: {

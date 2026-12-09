@@ -36,6 +36,6 @@ public class App implements AppShellConfigurator {
         settings.addLink("icon", Map.of("type", "image/svg+xml", "href", "favicon.svg"));
         settings.addFavIcon("icon", "icons/icon.png", "192x192");
         settings.addLink("shortcut icon", "favicon.ico");
-        settings.addMetaTag("theme-color", "#0F766E");
+        settings.addMetaTag("theme-color", "#0D6B63");
     }
 }
