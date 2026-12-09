@@ -28,8 +28,14 @@ import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.http.HttpServletResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -83,6 +89,9 @@ class AppConfigTest {
     @Autowired
     private CrisisReportExporter reportExporter;
 
+    @Autowired
+    private StaticAssetCacheFilter staticAssetCacheFilter;
+
     @Test
     void h2ContextWiresJdbcRepositoriesInMemoryAiAndSeedsAdmin() {
         assertInstanceOf(JdbcUserRepository.class, userRepository);
@@ -95,6 +104,7 @@ class AppConfigTest {
         assertNotNull(deploymentUseCase);
         assertNotNull(crisisAiUseCase);
         assertNotNull(reportExporter);
+        assertNotNull(staticAssetCacheFilter);
         assertEquals("admin", authUseCase.login("admin", "admin12345").getUsername());
     }
 
@@ -128,6 +138,43 @@ class AppConfigTest {
         config.authUseCase(emptyUsers, "", "pass");
         config.authUseCase(emptyUsers, "admin", "");
         assertTrue(emptyUsers.findAll().isEmpty());
+        assertNotNull(config.staticAssetCacheFilter());
+    }
+
+    @Test
+    void staticAssetCacheFilterSetsImmutableCacheAndPreservesOtherHeaders() throws Exception {
+        assertFalse(StaticAssetCacheFilter.isCacheableStaticAsset(null));
+        assertTrue(StaticAssetCacheFilter.isCacheableStaticAsset("/VAADIN/build/app.js"));
+        assertTrue(StaticAssetCacheFilter.isCacheableStaticAsset("/VAADIN/static/push.js"));
+        assertTrue(StaticAssetCacheFilter.isCacheableStaticAsset("/lumo/lumo.css"));
+        assertTrue(StaticAssetCacheFilter.isCacheableStaticAsset("/icons/icon.png"));
+        assertTrue(StaticAssetCacheFilter.isCacheableStaticAsset("/styles.css"));
+        assertTrue(StaticAssetCacheFilter.isCacheableStaticAsset("/favicon.svg"));
+        assertTrue(StaticAssetCacheFilter.isCacheableStaticAsset("/favicon.ico"));
+        assertFalse(StaticAssetCacheFilter.isCacheableStaticAsset("/login"));
+        assertFalse(StaticAssetCacheFilter.isCacheableStaticAsset("/uploads/a.png"));
+
+        StaticAssetCacheFilter filter = new StaticAssetCacheFilter();
+
+        MockHttpServletRequest staticReq = new MockHttpServletRequest("GET", "/VAADIN/build/generated-flow-imports.js");
+        MockHttpServletResponse staticRes = new MockHttpServletResponse();
+        FilterChain staticChain = (req, res) -> {
+            HttpServletResponse httpRes = (HttpServletResponse) res;
+            httpRes.setHeader("Cache-Control", "no-cache");
+            httpRes.addHeader("Cache-Control", "no-store");
+            httpRes.setHeader("X-Custom", "1");
+            httpRes.addHeader("X-Extra", "2");
+        };
+        filter.doFilter(staticReq, staticRes, staticChain);
+        assertEquals(StaticAssetCacheFilter.IMMUTABLE_CACHE_CONTROL, staticRes.getHeader("Cache-Control"));
+        assertEquals("1", staticRes.getHeader("X-Custom"));
+        assertEquals("2", staticRes.getHeader("X-Extra"));
+
+        MockHttpServletRequest dynamicReq = new MockHttpServletRequest("GET", "/login");
+        MockHttpServletResponse dynamicRes = new MockHttpServletResponse();
+        FilterChain dynamicChain = (req, res) -> ((HttpServletResponse) res).setHeader("Cache-Control", "no-store");
+        filter.doFilter(dynamicReq, dynamicRes, dynamicChain);
+        assertEquals("no-store", dynamicRes.getHeader("Cache-Control"));
     }
 
     private record FixedObjectProvider<T>(T value) implements ObjectProvider<T> {

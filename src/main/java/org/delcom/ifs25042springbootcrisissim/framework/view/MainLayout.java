@@ -5,8 +5,10 @@ import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.html.Aside;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
+import com.vaadin.flow.component.html.Header;
 import com.vaadin.flow.component.html.Image;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -39,7 +41,8 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
 
     private void buildHeader() {
         DrawerToggle toggle = new DrawerToggle();
-        Image logo = new Image("favicon.svg", "CrisisSim");
+        Image logo = new Image("favicon.svg", "");
+        logo.getElement().setAttribute("aria-hidden", "true");
         logo.addClassName("crisis-brand-logo");
 
         H1 brand = new H1("CrisisSim");
@@ -69,11 +72,15 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         header.setWidthFull();
         header.setAlignItems(FlexComponent.Alignment.CENTER);
         header.expand(brandWrap);
-        addToNavbar(header);
+        Header navbarBanner = new Header(header);
+        navbarBanner.setWidthFull();
+        navbarBanner.getElement().setAttribute("role", "banner");
+        addToNavbar(navbarBanner);
     }
 
     private void buildDrawer() {
-        Image drawerLogo = new Image("favicon.svg", "CrisisSim");
+        Image drawerLogo = new Image("favicon.svg", "");
+        drawerLogo.getElement().setAttribute("aria-hidden", "true");
         drawerLogo.setWidth("26px");
         drawerLogo.setHeight("26px");
         Span drawerTitle = new Span("Menu Utama");
@@ -85,7 +92,9 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         menuHomeLink.getElement().setAttribute("title", "Kembali ke Menu Utama (Beranda Insiden)");
 
         opsNav.setWidthFull();
+        opsNav.getElement().setAttribute("aria-label", "Navigasi operasional");
         accountNav.setWidthFull();
+        accountNav.getElement().setAttribute("aria-label", "Navigasi akun");
 
         Span opsLabel = new Span("Operasional");
         opsLabel.addClassName("crisis-nav-section-label");
@@ -104,8 +113,9 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         Div drawerFlow = new Div(flowTitle, flowStep1, flowStep2, flowStep3);
         drawerFlow.addClassName("crisis-drawer-flow");
 
-        Div drawerContent = new Div(menuHomeLink, opsLabel, opsNav, accountLabel, accountNav, drawerFlow);
+        Aside drawerContent = new Aside(menuHomeLink, opsLabel, opsNav, accountLabel, accountNav, drawerFlow);
         drawerContent.addClassName("crisis-drawer-content");
+        drawerContent.getElement().setAttribute("aria-label", "Navigasi dan panduan cepat");
         addToDrawer(drawerContent);
     }
 

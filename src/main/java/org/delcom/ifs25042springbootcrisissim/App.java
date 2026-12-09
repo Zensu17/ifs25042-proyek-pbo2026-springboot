@@ -28,10 +28,11 @@ public class App implements AppShellConfigurator {
 
     @Override
     public void configurePage(AppShellSettings settings) {
+        settings.setPageTitle("CrisisSim | Posko Simulasi Bencana");
+        settings.addMetaTag("description",
+                "CrisisSim adalah platform manajemen respon bencana dan simulasi skenario darurat banjir, gempa bumi, dan karhutla dengan penugasan armada respon.");
         settings.addLink("preconnect", "https://fonts.googleapis.com");
         settings.addLink("preconnect", Map.of("href", "https://fonts.gstatic.com", "crossorigin", ""));
-        settings.addLink("stylesheet",
-                "https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap");
         settings.addLink("icon", Map.of("type", "image/svg+xml", "href", "favicon.svg"));
         settings.addFavIcon("icon", "icons/icon.png", "192x192");
         settings.addLink("shortcut icon", "favicon.ico");

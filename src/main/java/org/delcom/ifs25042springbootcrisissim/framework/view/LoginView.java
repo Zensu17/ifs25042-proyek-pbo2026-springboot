@@ -6,7 +6,9 @@ import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Header;
 import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -30,10 +32,11 @@ public class LoginView extends Div implements BeforeEnterObserver {
     public LoginView(AuthUseCase authUseCase) {
         addClassName("crisis-auth-page");
 
-        Div topBar = new Div(new ThemeToggleButton());
+        Header topBar = new Header(new ThemeToggleButton());
         topBar.addClassName("crisis-auth-topbar");
 
-        Image logo = new Image("favicon.svg", "CrisisSim");
+        Image logo = new Image("favicon.svg", "");
+        logo.getElement().setAttribute("aria-hidden", "true");
         logo.addClassName("crisis-auth-logo");
         logo.setWidth("44px");
         logo.setHeight("44px");
@@ -123,7 +126,10 @@ public class LoginView extends Div implements BeforeEnterObserver {
         Paragraph caption = new Paragraph("Simulasi Banjir, Gempa Bumi, dan Karhutla dengan penugasan armada respon.");
         caption.addClassName("crisis-auth-caption");
 
-        add(topBar, brandBlock, card, caption);
+        Main authMain = new Main(brandBlock, card, caption);
+        authMain.addClassName("crisis-auth-main");
+
+        add(topBar, authMain);
     }
 
     @Override

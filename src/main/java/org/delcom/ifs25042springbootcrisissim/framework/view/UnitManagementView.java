@@ -7,6 +7,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
@@ -93,7 +94,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         setSpacing(false);
         setWidthFull();
 
-        Div container = new Div();
+        Main container = new Main();
         container.addClassName("crisis-page-container");
 
         Button createBtn = new Button("Tambah Unit", VaadinIcon.PLUS.create(), e -> openUnitDialog(null));

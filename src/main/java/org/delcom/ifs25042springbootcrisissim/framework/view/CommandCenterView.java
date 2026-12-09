@@ -9,8 +9,10 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Anchor;
 import com.vaadin.flow.component.html.AttachmentType;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Pre;
 import com.vaadin.flow.component.html.Span;
@@ -115,7 +117,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
     private final Div stepperRow = new Div();
     private final Span stepPill = new Span();
-    private final H4 actionTitle = new H4();
+    private final H3 actionTitle = new H3();
     private final Paragraph actionDesc = new Paragraph();
     private final HorizontalLayout workflowActions = new HorizontalLayout();
     private final Div nextActionStrip = new Div();
@@ -155,7 +157,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         setSpacing(false);
         setWidthFull();
 
-        Div container = new Div();
+        Main container = new Main();
         container.addClassName("crisis-page-container");
 
         Button createBtn = new Button("Buat Insiden", VaadinIcon.PLUS.create(), e -> openIncidentDialog(null));
@@ -383,7 +385,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
                 placeholder.getStyle().set("color", "var(--crisis-muted)");
                 return placeholder;
             }
-            Image thumb = new Image(incident.getCoverImagePath(), incident.getTitle());
+            Image thumb = new Image(incident.getCoverImagePath(), "Foto insiden " + incident.getTitle());
             thumb.addClassName("crisis-cover-thumb");
             thumb.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
             return thumb;
@@ -601,7 +603,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
             Div topRow = new Div(badges);
             topRow.addClassName("crisis-card-top");
             if (incident.getCoverImagePath() != null && !incident.getCoverImagePath().isBlank()) {
-                Image thumb = new Image(incident.getCoverImagePath(), incident.getTitle());
+                Image thumb = new Image(incident.getCoverImagePath(), "Foto insiden " + incident.getTitle());
                 thumb.addClassName("crisis-cover-thumb");
                 thumb.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
                 topRow.add(thumb);
@@ -1094,7 +1096,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         body.add(meta, details, desc);
 
         if (incident.getCoverImagePath() != null && !incident.getCoverImagePath().isBlank()) {
-            Image cover = new Image(incident.getCoverImagePath(), incident.getTitle());
+            Image cover = new Image(incident.getCoverImagePath(), "Foto insiden " + incident.getTitle());
             cover.setMaxHeight("200px");
             cover.getStyle().set("border-radius", "8px").set("border", "1px solid var(--crisis-border)").set("cursor", "pointer");
             cover.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
@@ -1102,7 +1104,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         }
 
         // Section 1 & 4 setup: Units + Timeline synced together
-        H4 unitHeading = new H4("Unit Penyelamat");
+        H3 unitHeading = new H3("Unit Penyelamat");
         unitHeading.getStyle().set("margin", "0.4rem 0 0 0");
         VerticalLayout assignedList = new VerticalLayout();
         assignedList.setPadding(false);
@@ -1115,7 +1117,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         Div impactBox = new Div(impactTitle, impactText);
         impactBox.addClassName("crisis-impact-box");
 
-        H4 historyHeading = new H4("Riwayat & Catatan Insiden");
+        H3 historyHeading = new H3("Riwayat & Catatan Insiden");
         historyHeading.getStyle().set("margin", "0.5rem 0 0 0");
         IncidentHistoryDialog.TimelinePanel timelinePanel = IncidentHistoryDialog.createTimelineSection(
                 () -> crisisUseCase.listIncidentEvents(currentUser.getId(), incident.getId()),
@@ -1226,7 +1228,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         statusRow.expand(statusBox);
 
         // Section 3: AI SOP Checklist
-        H4 sopHeading = new H4("Panduan Tindakan Lapangan (SOP AI)");
+        H3 sopHeading = new H3("Panduan Tindakan Lapangan (SOP AI)");
         sopHeading.getStyle().set("margin", "0.4rem 0 0 0");
         VerticalLayout checklistBox = new VerticalLayout();
         checklistBox.setPadding(false);
@@ -1311,7 +1313,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         String markdown = reportExporter.toSituationReportMarkdown(currentUser.getFullName(), allIncidents, allUnits);
         String csv = reportExporter.toCsv(allIncidents, allUnits);
 
-        H4 exportHeading = new H4("Pratinjau Laporan Situasi (SitRep)");
+        H3 exportHeading = new H3("Pratinjau Laporan Situasi (SitRep)");
         exportHeading.getStyle().set("margin", "0.5rem 0 0 0");
         Pre preview = new Pre(markdown);
         preview.addClassName("crisis-report-pre");
@@ -1513,7 +1515,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         progressBar.setIndeterminate(true);
         progressBar.setVisible(false);
 
-        H4 scenarioTitle = new H4();
+        H3 scenarioTitle = new H3();
         scenarioTitle.getStyle().set("margin", "0");
         Paragraph briefingText = new Paragraph();
         briefingText.getStyle().set("margin", "0");

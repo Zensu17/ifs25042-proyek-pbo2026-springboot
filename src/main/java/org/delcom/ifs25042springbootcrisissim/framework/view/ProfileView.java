@@ -4,6 +4,7 @@ import com.vaadin.flow.component.avatar.Avatar;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -45,7 +46,7 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
         setSpacing(false);
         setWidthFull();
 
-        Div container = new Div();
+        Main container = new Main();
         container.addClassName("crisis-page-container");
         container.getStyle().set("max-width", "860px");
 

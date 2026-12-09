@@ -179,6 +179,11 @@ public class AppConfig implements WebMvcConfigurer {
         return new CrisisAiUseCase(crisisAiService, incidentRepository, responseUnitRepository, deploymentUseCase);
     }
 
+    @Bean
+    public StaticAssetCacheFilter staticAssetCacheFilter() {
+        return new StaticAssetCacheFilter();
+    }
+
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         String location = new FileStorage(uploadDir).getUploadRoot().toUri().toString();

@@ -6,6 +6,9 @@ import com.github.mvysny.kaributesting.v10.spring.MockSpringServlet;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.H3;
+import com.vaadin.flow.component.html.H4;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.server.VaadinSession;
@@ -22,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 
 import static com.github.mvysny.kaributesting.v10.LocatorJ._click;
+import static com.github.mvysny.kaributesting.v10.LocatorJ._find;
 import static com.github.mvysny.kaributesting.v10.LocatorJ._get;
 import static com.github.mvysny.kaributesting.v10.LocatorJ._setValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -69,9 +73,14 @@ class KaribuViewTest {
     void unauthenticatedRootRedirectsToLoginWithRequiredElements() {
         UI.getCurrent().navigate("");
         assertEquals("Masuk", _get(H2.class).getText());
+        _get(Main.class);
         assertEquals("Masuk", _get(Button.class, spec -> spec.withId("login-submit")).getText());
         _get(TextField.class, spec -> spec.withCaption("Username"));
         _get(PasswordField.class, spec -> spec.withCaption("Password"));
+
+        UI.getCurrent().navigate("register");
+        assertEquals("Daftar Akun", _get(H2.class).getText());
+        _get(Main.class);
     }
 
     @Test
@@ -105,6 +114,11 @@ class KaribuViewTest {
 
         UI.getCurrent().navigate("users");
         assertEquals("Daftar Pengguna", _get(H2.class).getText());
+        _get(Main.class);
+
+        UI.getCurrent().navigate("profile");
+        assertEquals("Profil Saya", _get(H2.class).getText());
+        _get(Main.class);
 
         ImagePreviewDialog dialog = new ImagePreviewDialog("Foto Uji", "/icons/icon.png");
         dialog.open();
@@ -122,6 +136,9 @@ class KaribuViewTest {
 
         UI.getCurrent().navigate("");
         assertEquals("Beranda Insiden", _get(H2.class).getText());
+        _get(Main.class);
+        assertTrue(_find(H3.class).stream().anyMatch(h -> "Belum ada insiden aktif".equals(h.getText())));
+        assertTrue(_find(H4.class).stream().noneMatch(h -> "Belum ada insiden aktif".equals(h.getText())));
 
         // 1-click Demo Siap Simulasi loads 3 incidents + 3 units and auto-deploys them to Step 3
         _click(_get(Button.class, spec -> spec.withText("Demo Siap Simulasi")));
@@ -136,6 +153,7 @@ class KaribuViewTest {
         // Navigate to Unit Respon and verify quick type filter chips exist
         UI.getCurrent().navigate("units");
         assertEquals("Unit Respon", _get(H2.class).getText());
+        _get(Main.class);
         _click(_get(Button.class, spec -> spec.withText("Tim SAR")));
         _click(_get(Button.class, spec -> spec.withText("Semua")));
     }

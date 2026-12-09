@@ -6,6 +6,7 @@ import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Image;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -63,7 +64,7 @@ public class UserIncidentsView extends VerticalLayout implements BeforeEnterObse
         setSpacing(false);
         setWidthFull();
 
-        Div container = new Div();
+        Main container = new Main();
         container.addClassName("crisis-page-container");
 
         headerSlot.setWidthFull();
@@ -103,7 +104,7 @@ public class UserIncidentsView extends VerticalLayout implements BeforeEnterObse
             if (incident.getCoverImagePath() == null || incident.getCoverImagePath().isBlank()) {
                 return new Span("-");
             }
-            Image thumb = new Image(incident.getCoverImagePath(), incident.getTitle());
+            Image thumb = new Image(incident.getCoverImagePath(), "Foto insiden " + incident.getTitle());
             thumb.addClassName("crisis-cover-thumb");
             thumb.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
             return thumb;
