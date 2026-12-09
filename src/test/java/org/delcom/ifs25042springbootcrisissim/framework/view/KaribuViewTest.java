@@ -5,13 +5,17 @@ import com.github.mvysny.kaributesting.v10.Routes;
 import com.github.mvysny.kaributesting.v10.spring.MockSpringServlet;
 import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.html.H1;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.H3;
 import com.vaadin.flow.component.html.H4;
 import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.textfield.PasswordField;
 import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.router.ErrorParameter;
+import com.vaadin.flow.router.NotFoundException;
 import com.vaadin.flow.server.VaadinSession;
+import jakarta.servlet.http.HttpServletResponse;
 import kotlin.jvm.functions.Function0;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.User;
 import org.delcom.ifs25042springbootcrisissim.framework.auth.AuthSession;
@@ -156,5 +160,15 @@ class KaribuViewTest {
         _get(Main.class);
         _click(_get(Button.class, spec -> spec.withText("Tim SAR")));
         _click(_get(Button.class, spec -> spec.withText("Semua")));
+    }
+
+    @Test
+    void notFoundErrorViewExposesMainLandmarkAnd404Status() {
+        NotFoundErrorView view = new NotFoundErrorView();
+        int status = view.setErrorParameter(null, new ErrorParameter<>(NotFoundException.class, new NotFoundException()));
+        assertEquals(HttpServletResponse.SC_NOT_FOUND, status);
+        _get(view, Main.class);
+        assertEquals("CrisisSim", _get(view, H1.class).getText());
+        assertEquals("Halaman Tidak Ditemukan", _get(view, H2.class).getText());
     }
 }

@@ -17,6 +17,7 @@ spring:
 
 vaadin:
   launch-browser: false
+  brotli: true
 
 app:
   db:

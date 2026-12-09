@@ -34,25 +34,34 @@
   <!-- index.ts is included here automatically (either by the dev server or during the build) -->
 </head>
 <body>
-  <div id="outlet">
-    <main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;box-sizing:border-box;background:#F4EFE6;color:#0D0F12;font-family:Figtree,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center;">
-      <div style="background:#FFFFFF;border:2.5px solid #111315;border-radius:10px;box-shadow:6px 6px 0 #111315;padding:1.75rem 2.25rem;max-width:420px;width:100%;box-sizing:border-box;">
-        <h1 style="margin:0;font-size:1.75rem;font-weight:700;color:#0D0F12;">CrisisSim</h1>
-        <p style="margin:0.35rem 0 0 0;font-size:0.92rem;font-weight:600;color:#454A54;">Posko Simulasi &amp; Koordinasi Tanggap Bencana</p>
-      </div>
-    </main>
-  </div>
+  <div id="outlet"></div>
+  <main id="crisis-boot-shell" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:2rem;box-sizing:border-box;background:#F4EFE6;color:#0D0F12;font-family:Figtree,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;text-align:center;">
+    <div style="background:#FFFFFF;border:2.5px solid #111315;border-radius:10px;box-shadow:6px 6px 0 #111315;padding:1.75rem 2.25rem;max-width:420px;width:100%;box-sizing:border-box;">
+      <h1 style="margin:0;font-size:1.75rem;font-weight:700;color:#0D0F12;">CrisisSim</h1>
+      <p style="margin:0.35rem 0 0 0;font-size:0.92rem;font-weight:600;color:#454A54;">Posko Simulasi &amp; Koordinasi Tanggap Bencana</p>
+    </div>
+  </main>
   <script>
     (() => {
-      const labelIndicator = () => {
+      const outlet = document.getElementById('outlet');
+      const bootShell = document.getElementById('crisis-boot-shell');
+      const syncAccessibility = () => {
         const el = document.querySelector('vaadin-connection-indicator');
-        if (!el) return;
-        if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
-        if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Status koneksi');
+        if (el) {
+          if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
+          if (!el.hasAttribute('aria-label')) el.setAttribute('aria-label', 'Status koneksi');
+        }
+        if (!bootShell || !outlet) return;
+        const hasMountedView = Boolean(outlet.querySelector('main') && outlet.querySelector('h1'));
+        if (hasMountedView && bootShell.isConnected) {
+          bootShell.remove();
+        } else if (!hasMountedView && !bootShell.isConnected) {
+          document.body.appendChild(bootShell);
+        }
       };
-      labelIndicator();
-      const observer = new MutationObserver(labelIndicator);
-      observer.observe(document.body, { childList: true });
+      syncAccessibility();
+      const observer = new MutationObserver(syncAccessibility);
+      observer.observe(document.body, { childList: true, subtree: true });
     })();
   </script>
 </body>
