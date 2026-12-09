@@ -1,0 +1,26 @@
+server:
+  port: ${APP_PORT:8080}
+
+spring:
+  application:
+    name: ifs25042-proyek-pbo2026-springboot
+
+vaadin:
+  launch-browser: false
+
+app:
+  db:
+    connection: ${DB_CONNECTION:pgsql}
+    host: ${DB_HOST:localhost}
+    port: ${DB_PORT:5432}
+    database: ${DB_DATABASE:proyek_pbo2026_crisissim}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+  root:
+    username: ${ROOT_USERNAME:}
+    password: ${ROOT_PASSWORD:}
+  upload-dir: ${UPLOAD_DIR:uploads}
+  openai:
+    endpoint: ${OPENAI_ENDPOINT:}
+    key: ${OPENAI_KEY:}
+    model: ${OPENAI_MODEL:}

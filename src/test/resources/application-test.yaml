@@ -1,0 +1,9 @@
+app:
+  db:
+    connection: h2
+  upload-dir: target/test-uploads
+  openai:
+    endpoint: ""
+    key: ""
+    model: ""
+
