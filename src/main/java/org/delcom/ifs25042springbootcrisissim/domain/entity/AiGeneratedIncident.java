@@ -40,7 +40,7 @@ public class AiGeneratedIncident {
         this.affectedPeople = Math.max(0, affectedPeople);
         this.waterLevelCm = Math.max(0.0, metrics.waterLevelCm());
         this.floodedAreaSqKm = Math.max(0.0, metrics.floodedAreaSqKm());
-        this.magnitude = Math.min(10.0, Math.max(1.0, metrics.magnitude()));
+        this.magnitude = Math.clamp(metrics.magnitude(), 1.0, 10.0);
         this.depthKm = Math.max(1.0, metrics.depthKm());
         this.windSpeedKmh = Math.max(0.0, metrics.windSpeedKmh());
         this.hotspotCount = Math.max(0, metrics.hotspotCount());

@@ -89,16 +89,12 @@ public class UsersView extends VerticalLayout implements BeforeEnterObserver {
                                 "Hapus permanen akun @" + user.getUsername() + " (" + user.getFullName()
                                         + ") beserta seluruh insiden dan unit respon miliknya?",
                                 "Hapus Akun",
-                                () -> {
-                                    try {
-                                        User deleted = userUseCase.deleteUser(currentUser, user.getId());
-                                        deleteAvatarQuietly(deleted.getAvatarPath());
-                                        refreshUsers();
-                                        ViewStyles.notifySuccess("Akun @" + deleted.getUsername() + " telah dihapus.");
-                                    } catch (DomainException ex) {
-                                        ViewStyles.notifyError(ex.getMessage());
-                                    }
-                                }
+                                () -> ViewStyles.runSafely(() -> {
+                                    User deleted = userUseCase.deleteUser(currentUser, user.getId());
+                                    deleteAvatarQuietly(deleted.getAvatarPath());
+                                    refreshUsers();
+                                    ViewStyles.notifySuccess("Akun @" + deleted.getUsername() + " telah dihapus.");
+                                })
                         )
                 );
                 deleteBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
@@ -151,7 +147,7 @@ public class UsersView extends VerticalLayout implements BeforeEnterObserver {
         }
         try {
             fileStorage.delete(path);
-        } catch (DomainException ignored) {
+        } catch (DomainException _) {
             // Hapus akun DB tetap berhasil meskipun file fisik sudah tidak ada.
         }
     }

@@ -53,6 +53,11 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
                 "Perbarui nama lengkap, foto profil, dan kata sandi akun Anda."
         );
 
+        container.add(pageHeader, buildProfileCard(), buildPasswordCard());
+        add(container);
+    }
+
+    private PageCard buildProfileCard() {
         avatarPreview.setWidth("72px");
         avatarPreview.setHeight("72px");
 
@@ -61,37 +66,16 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
                 "Hapus Foto Profil",
                 "Yakin ingin menghapus foto profil Anda saat ini?",
                 "Hapus Foto",
-                () -> {
-                    User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
-                    if (user == null) {
-                        return;
-                    }
-                    try {
-                        String oldAvatar = user.getAvatarPath();
-                        userUseCase.clearAvatar(user.getId());
-                        uploadedAvatarPath = null;
-                        avatarPreview.setImage(null);
-                        removeAvatarBtn.setVisible(false);
-                        deleteFileQuietly(oldAvatar);
-                        ViewStyles.notifySuccess("Foto profil dihapus.");
-                        getUI().ifPresent(ui -> ui.getPage().reload());
-                    } catch (DomainException ex) {
-                        ViewStyles.notifyError(ex.getMessage());
-                    }
-                }
+                this::clearCurrentAvatar
         ));
 
-        Upload avatarUpload = new Upload(UploadHandler.inMemory((metadata, data) -> {
-            try {
-                String path = fileStorage.storeImage("avatars", metadata.contentType(), data);
-                this.uploadedAvatarPath = path;
-                avatarPreview.setImage(path);
-                removeAvatarBtn.setVisible(true);
-                ViewStyles.notifySuccess("Foto profil diunggah. Klik Simpan Profil untuk menerapkan.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        }));
+        Upload avatarUpload = new Upload(UploadHandler.inMemory((metadata, data) -> ViewStyles.runSafely(() -> {
+            String path = fileStorage.storeImage("avatars", metadata.contentType(), data);
+            this.uploadedAvatarPath = path;
+            avatarPreview.setImage(path);
+            removeAvatarBtn.setVisible(true);
+            ViewStyles.notifySuccess("Foto profil diunggah. Klik Simpan Profil untuk menerapkan.");
+        })));
         avatarUpload.setAcceptedFileTypes("image/jpeg", "image/png", "image/webp");
         avatarUpload.setMaxFiles(1);
         avatarUpload.setMaxFileSize((int) FileStorage.MAX_FILE_SIZE_BYTES);
@@ -108,34 +92,15 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
         fullNameField.setWidthFull();
         fullNameField.setRequired(true);
 
-        Button saveProfileBtn = new Button("Simpan Profil", VaadinIcon.CHECK.create(), e -> {
-            User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
-            if (user == null) {
-                return;
-            }
-            try {
-                String oldAvatar = user.getAvatarPath();
-                userUseCase.updateProfile(
-                        user.getId(),
-                        fullNameField.getValue(),
-                        uploadedAvatarPath
-                );
-                if (uploadedAvatarPath != null && oldAvatar != null && !oldAvatar.equals(uploadedAvatarPath)) {
-                    fileStorage.delete(oldAvatar);
-                }
-                uploadedAvatarPath = null;
-                ViewStyles.notifySuccess("Profil berhasil diperbarui.");
-                getUI().ifPresent(ui -> ui.getPage().reload());
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        Button saveProfileBtn = new Button("Simpan Profil", VaadinIcon.CHECK.create(), e -> saveCurrentProfile());
         saveProfileBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        PageCard profileCard = new PageCard("Informasi Akun",
+        return new PageCard("Informasi Akun",
                 "Foto profil mendukung JPG, PNG, atau WEBP maksimal 5 MB.",
                 avatarRow, usernameField, fullNameField, saveProfileBtn);
+    }
 
+    private PageCard buildPasswordCard() {
         PasswordField currentPass = new PasswordField("Password Saat Ini");
         currentPass.setWidthFull();
         PasswordField newPass = new PasswordField("Password Baru (minimal 8 karakter)");
@@ -143,27 +108,63 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
         Span hint = new Span("Gunakan password yang mudah diingat namun aman.");
         hint.getStyle().set("color", "var(--crisis-muted)").set("font-size", "0.84rem");
 
-        Button changePassBtn = new Button("Ganti Password", VaadinIcon.LOCK.create(), e -> {
-            User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
-            if (user == null) {
-                return;
-            }
-            try {
-                userUseCase.changePassword(user.getId(), currentPass.getValue(), newPass.getValue());
-                currentPass.clear();
-                newPass.clear();
-                ViewStyles.notifySuccess("Password berhasil diubah.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        Button changePassBtn = new Button("Ganti Password", VaadinIcon.LOCK.create(),
+                e -> changeCurrentPassword(currentPass, newPass));
 
-        PageCard passwordCard = new PageCard("Keamanan Akun",
+        return new PageCard("Keamanan Akun",
                 "Ubah password masuk Anda kapan saja.",
                 currentPass, newPass, hint, changePassBtn);
+    }
 
-        container.add(pageHeader, profileCard, passwordCard);
-        add(container);
+    private void clearCurrentAvatar() {
+        User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
+        if (user == null) {
+            return;
+        }
+        ViewStyles.runSafely(() -> {
+            String oldAvatar = user.getAvatarPath();
+            userUseCase.clearAvatar(user.getId());
+            uploadedAvatarPath = null;
+            avatarPreview.setImage(null);
+            removeAvatarBtn.setVisible(false);
+            deleteFileQuietly(oldAvatar);
+            ViewStyles.notifySuccess("Foto profil dihapus.");
+            getUI().ifPresent(ui -> ui.getPage().reload());
+        });
+    }
+
+    private void saveCurrentProfile() {
+        User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
+        if (user == null) {
+            return;
+        }
+        ViewStyles.runSafely(() -> {
+            String oldAvatar = user.getAvatarPath();
+            userUseCase.updateProfile(
+                    user.getId(),
+                    fullNameField.getValue(),
+                    uploadedAvatarPath
+            );
+            if (uploadedAvatarPath != null && oldAvatar != null && !oldAvatar.equals(uploadedAvatarPath)) {
+                fileStorage.delete(oldAvatar);
+            }
+            uploadedAvatarPath = null;
+            ViewStyles.notifySuccess("Profil berhasil diperbarui.");
+            getUI().ifPresent(ui -> ui.getPage().reload());
+        });
+    }
+
+    private void changeCurrentPassword(PasswordField currentPass, PasswordField newPass) {
+        User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
+        if (user == null) {
+            return;
+        }
+        ViewStyles.runSafely(() -> {
+            userUseCase.changePassword(user.getId(), currentPass.getValue(), newPass.getValue());
+            currentPass.clear();
+            newPass.clear();
+            ViewStyles.notifySuccess("Password berhasil diubah.");
+        });
     }
 
     @Override
@@ -191,7 +192,7 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
         }
         try {
             fileStorage.delete(path);
-        } catch (DomainException ignored) {
+        } catch (DomainException _) {
             // Abaikan error file agar pembaruan DB tetap berjalan mulus.
         }
     }

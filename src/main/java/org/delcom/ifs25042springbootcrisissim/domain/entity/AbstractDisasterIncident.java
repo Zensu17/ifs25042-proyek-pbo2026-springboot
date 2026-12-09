@@ -131,7 +131,7 @@ public abstract class AbstractDisasterIncident {
     }
 
     protected static double clampSeverity(double score) {
-        double bounded = Math.min(10.0, Math.max(0.0, score));
+        double bounded = Math.clamp(score, 0.0, 10.0);
         return Math.round(bounded * 100.0) / 100.0;
     }
 

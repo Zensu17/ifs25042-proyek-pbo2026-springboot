@@ -384,7 +384,7 @@ public class OpenAiCrisisService implements ICrisisAiService {
     private static IncidentType parseIncidentType(String rawType) {
         try {
             return IncidentType.valueOf(rawType.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException _) {
             return IncidentType.FLOOD;
         }
     }
@@ -392,7 +392,7 @@ public class OpenAiCrisisService implements ICrisisAiService {
     private static UnitType parseUnitType(String rawType) {
         try {
             return UnitType.valueOf(rawType.trim().toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException _) {
             return UnitType.SAR;
         }
     }

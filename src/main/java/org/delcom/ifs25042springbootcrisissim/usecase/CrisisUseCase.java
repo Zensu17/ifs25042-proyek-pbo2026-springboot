@@ -107,17 +107,21 @@ public class CrisisUseCase {
             throw new ValidationException("Status insiden baru wajib dipilih.");
         }
         AbstractDisasterIncident incident = requireOwnedIncident(userId, incidentId);
-        boolean resolved = false;
-        if (newStatus == IncidentStatus.REPORTED) {
-            throw new ValidationException("Status insiden tidak dapat dikembalikan ke Dilaporkan.");
-        } else if (newStatus == IncidentStatus.ACTIVE) {
-            incident.activate();
-        } else if (newStatus == IncidentStatus.CONTAINED) {
-            incident.contain();
-        } else {
-            incident.resolve();
-            resolved = true;
-        }
+        boolean resolved = switch (newStatus) {
+            case REPORTED -> throw new ValidationException("Status insiden tidak dapat dikembalikan ke Dilaporkan.");
+            case ACTIVE -> {
+                incident.activate();
+                yield false;
+            }
+            case CONTAINED -> {
+                incident.contain();
+                yield false;
+            }
+            case RESOLVED -> {
+                incident.resolve();
+                yield true;
+            }
+        };
         AbstractDisasterIncident saved = incidentRepository.save(incident);
         if (resolved) {
             recallAssignedUnits(incidentId, userId, true);

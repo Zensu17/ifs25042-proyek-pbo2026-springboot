@@ -15,7 +15,6 @@ import com.vaadin.flow.data.value.ValueChangeMode;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AbstractDisasterIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEvent;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEventType;
-import org.delcom.ifs25042springbootcrisissim.domain.exception.DomainException;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -92,17 +91,13 @@ public final class IncidentHistoryDialog {
                 noteField.setHelperText(len + " / " + MAX_NOTE_LENGTH + " karakter");
             });
 
-            Button saveNoteBtn = new Button("Simpan catatan", VaadinIcon.CHECK.create(), e -> {
-                try {
-                    onAddNote.accept(noteField.getValue());
-                    noteField.clear();
-                    noteField.setHelperText("0 / 500 karakter");
-                    reload.run();
-                    ViewStyles.notifySuccess("Catatan operator tersimpan.");
-                } catch (DomainException ex) {
-                    ViewStyles.notifyError(ex.getMessage());
-                }
-            });
+            Button saveNoteBtn = new Button("Simpan catatan", VaadinIcon.CHECK.create(), e -> ViewStyles.runSafely(() -> {
+                onAddNote.accept(noteField.getValue());
+                noteField.clear();
+                noteField.setHelperText("0 / 500 karakter");
+                reload.run();
+                ViewStyles.notifySuccess("Catatan operator tersimpan.");
+            }));
             saveNoteBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
 
             HorizontalLayout noteActionRow = new HorizontalLayout(saveNoteBtn);

@@ -65,7 +65,7 @@ public final class PasswordHasher {
                 return false;
             }
             return MessageDigest.isEqual(expected, deriveKey(rawPassword, salt, ITERATIONS));
-        } catch (IllegalArgumentException ex) {
+        } catch (IllegalArgumentException _) {
             return false;
         }
     }
@@ -79,7 +79,7 @@ public final class PasswordHasher {
             byte[] actual = MessageDigest.getInstance("SHA-256").digest(
                     rawPassword.getBytes(java.nio.charset.StandardCharsets.UTF_8));
             return MessageDigest.isEqual(actual, expected);
-        } catch (GeneralSecurityException | IllegalArgumentException ex) {
+        } catch (GeneralSecurityException | IllegalArgumentException _) {
             return false;
         }
     }

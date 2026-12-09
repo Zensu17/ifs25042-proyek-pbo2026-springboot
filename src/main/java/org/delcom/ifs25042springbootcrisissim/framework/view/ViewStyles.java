@@ -21,6 +21,7 @@ import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
+import org.delcom.ifs25042springbootcrisissim.domain.exception.DomainException;
 
 public final class ViewStyles {
 
@@ -196,7 +197,7 @@ public final class ViewStyles {
         bar.addClassName("crisis-severity-bar");
         Div fill = new Div();
         fill.addClassName("crisis-severity-fill");
-        double pct = Math.min(100.0, Math.max(0.0, score * 10.0));
+        double pct = Math.clamp(score * 10.0, 0.0, 100.0);
         fill.getStyle().set("width", pct + "%").set("background-color", severityColor(score));
         bar.add(fill);
 
@@ -246,6 +247,14 @@ public final class ViewStyles {
         dialog.add(text);
         dialog.getFooter().add(cancelBtn, confirmBtn);
         dialog.open();
+    }
+
+    public static void runSafely(Runnable action) {
+        try {
+            action.run();
+        } catch (DomainException ex) {
+            notifyError(ex.getMessage());
+        }
     }
 
     public static void notifySuccess(String message) {

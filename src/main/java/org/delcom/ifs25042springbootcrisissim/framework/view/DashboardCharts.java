@@ -111,7 +111,7 @@ public class DashboardCharts extends Div {
 
             Div fill = new Div();
             fill.addClassName("crisis-severity-fill");
-            double pct = Math.min(100.0, Math.max(0.0, incident.getSeverityScore() * 10.0));
+            double pct = Math.clamp(incident.getSeverityScore() * 10.0, 0.0, 100.0);
             String color = severityFillColor(incident.getSeverityScore());
             fill.getStyle().set("width", pct + "%").set("background-color", color);
             track.add(fill);

@@ -77,7 +77,7 @@ public final class AuthSession {
         return getCurrentUserId().flatMap(id -> {
             try {
                 return Optional.of(userUseCase.getById(id));
-            } catch (RuntimeException ex) {
+            } catch (RuntimeException _) {
                 logout();
                 return Optional.empty();
             }

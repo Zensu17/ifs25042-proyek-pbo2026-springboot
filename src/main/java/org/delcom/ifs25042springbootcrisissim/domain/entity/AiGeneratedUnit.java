@@ -21,7 +21,7 @@ public class AiGeneratedUnit {
         }
         this.unitType = unitType;
         this.unitName = unitName.trim();
-        this.capacity = Math.min(500, Math.max(1, capacity));
+        this.capacity = Math.clamp(capacity, 1, 500);
         this.rationale = rationale == null || rationale.isBlank()
                 ? "Unit respon hasil rekomendasi AI."
                 : rationale.trim();

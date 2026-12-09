@@ -221,7 +221,7 @@ public class UserIncidentsView extends VerticalLayout implements BeforeEnterObse
         }
         try {
             return userUseCase.getById(actorUserId).getFullName();
-        } catch (DomainException ex) {
+        } catch (DomainException _) {
             return actorUserId;
         }
     }

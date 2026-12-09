@@ -48,7 +48,7 @@ public class EarthquakeIncident extends AbstractDisasterIncident {
     @Override
     public double calculateSeverityIndex() {
         double raw = (magnitude * 1.15) - (depthKm / 100.0);
-        return Math.min(10.0, Math.max(0.0, raw));
+        return Math.clamp(raw, 0.0, 10.0);
     }
 
     @Override

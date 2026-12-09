@@ -378,17 +378,13 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
                     "Hapus Insiden Terpilih",
                     "Hapus permanen " + selected.size() + " insiden terpilih? Unit yang bertugas akan otomatis ditarik ke status Siaga.",
                     "Hapus " + selected.size() + " Insiden",
-                    () -> {
-                        try {
-                            List<String> ids = selected.stream().map(AbstractDisasterIncident::getId).toList();
-                            List<AbstractDisasterIncident> deleted = crisisUseCase.deleteIncidents(currentUser.getId(), ids);
-                            deleted.forEach(item -> deleteCoverQuietly(item.getCoverImagePath()));
-                            refreshData();
-                            ViewStyles.notifySuccess(deleted.size() + " insiden berhasil dihapus.");
-                        } catch (DomainException ex) {
-                            ViewStyles.notifyError(ex.getMessage());
-                        }
-                    }
+                    () -> ViewStyles.runSafely(() -> {
+                        List<String> ids = selected.stream().map(AbstractDisasterIncident::getId).toList();
+                        List<AbstractDisasterIncident> deleted = crisisUseCase.deleteIncidents(currentUser.getId(), ids);
+                        deleted.forEach(item -> deleteCoverQuietly(item.getCoverImagePath()));
+                        refreshData();
+                        ViewStyles.notifySuccess(deleted.size() + " insiden berhasil dihapus.");
+                    })
             );
         });
 
@@ -397,16 +393,12 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
                 "Hapus Semua Insiden",
                 "Yakin ingin menghapus SEMUA insiden milik Anda beserta foto terkait? Unit yang bertugas akan otomatis ditarik kembali ke Siaga.",
                 "Hapus Semua Insiden",
-                () -> {
-                    try {
-                        List<AbstractDisasterIncident> deleted = crisisUseCase.deleteAllUserIncidents(currentUser.getId());
-                        deleted.forEach(item -> deleteCoverQuietly(item.getCoverImagePath()));
-                        refreshData();
-                        ViewStyles.notifySuccess(deleted.size() + " insiden berhasil dihapus.");
-                    } catch (DomainException ex) {
-                        ViewStyles.notifyError(ex.getMessage());
-                    }
-                }
+                () -> ViewStyles.runSafely(() -> {
+                    List<AbstractDisasterIncident> deleted = crisisUseCase.deleteAllUserIncidents(currentUser.getId());
+                    deleted.forEach(item -> deleteCoverQuietly(item.getCoverImagePath()));
+                    refreshData();
+                    ViewStyles.notifySuccess(deleted.size() + " insiden berhasil dihapus.");
+                })
         ));
 
         HorizontalLayout rightButtons = new HorizontalLayout(bulkDeleteBtn, clearAllBtn);
@@ -813,13 +805,13 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
         nextActionStrip.removeClassName("is-attention");
         workflowActions.removeAll();
-        if (nextStep == 1) {
-            renderStepOneActions(allIncidents);
-        } else if (nextStep == 2) {
-            AbstractDisasterIncident targetIncident = priorityUncovered != null ? priorityUncovered : openIncidents.getFirst();
-            renderStepTwoActions(targetIncident, allUnits);
-        } else {
-            renderStepThreeActions();
+        switch (nextStep) {
+            case 1 -> renderStepOneActions(allIncidents);
+            case 2 -> {
+                AbstractDisasterIncident targetIncident = priorityUncovered != null ? priorityUncovered : openIncidents.getFirst();
+                renderStepTwoActions(targetIncident, allUnits);
+            }
+            default -> renderStepThreeActions();
         }
     }
 
@@ -1013,7 +1005,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         }
         try {
             fileStorage.delete(path);
-        } catch (DomainException ignored) {
+        } catch (DomainException _) {
             // Abaikan error file agar penghapusan data DB tetap tuntas.
         }
     }
@@ -1328,18 +1320,14 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         statusBox.setItems(IncidentStatus.ACTIVE, IncidentStatus.CONTAINED, IncidentStatus.RESOLVED);
         statusBox.setItemLabelGenerator(IncidentStatus::getLabel);
         statusBox.setValue(incident.getStatus() == IncidentStatus.REPORTED ? IncidentStatus.ACTIVE : incident.getStatus());
-        Button statusSaveBtn = new Button("Simpan Status", e -> {
-            try {
-                crisisUseCase.updateStatus(currentUser.getId(), incident.getId(), statusBox.getValue());
-                refreshData();
-                syncStandbyControls.run();
-                reloadUnitsBox.run();
-                timelinePanel.reload().run();
-                ViewStyles.notifySuccess("Status insiden diperbarui.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        Button statusSaveBtn = new Button("Simpan Status", e -> ViewStyles.runSafely(() -> {
+            crisisUseCase.updateStatus(currentUser.getId(), incident.getId(), statusBox.getValue());
+            refreshData();
+            syncStandbyControls.run();
+            reloadUnitsBox.run();
+            timelinePanel.reload().run();
+            ViewStyles.notifySuccess("Status insiden diperbarui.");
+        }));
         HorizontalLayout statusRow = new HorizontalLayout(statusBox, statusSaveBtn);
         statusRow.setAlignItems(Alignment.END);
         statusRow.setWidthFull();
@@ -1384,17 +1372,13 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
                         LABEL_DELETE_INCIDENT,
                         CONFIRM_DELETE_PREFIX + incident.getTitle() + "'? Unit yang bertugas pada insiden ini akan otomatis ditarik ke Siaga.",
                         LABEL_DELETE,
-                        () -> {
-                            try {
-                                crisisUseCase.deleteIncident(currentUser.getId(), incident.getId());
-                                deleteCoverQuietly(incident.getCoverImagePath());
-                                dialog.close();
-                                refreshData();
-                                ViewStyles.notifySuccess("Insiden dihapus.");
-                            } catch (DomainException ex) {
-                                ViewStyles.notifyError(ex.getMessage());
-                            }
-                        }
+                        () -> ViewStyles.runSafely(() -> {
+                            crisisUseCase.deleteIncident(currentUser.getId(), incident.getId());
+                            deleteCoverQuietly(incident.getCoverImagePath());
+                            dialog.close();
+                            refreshData();
+                            ViewStyles.notifySuccess("Insiden dihapus.");
+                        })
                 )
         );
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
@@ -1596,18 +1580,14 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
             ViewStyles.notifyInfo("Pratinjau siap: " + candidates.size() + " kandidat insiden.");
         }));
 
-        saveBtn.addClickListener(e -> {
-            try {
-                Set<AiGeneratedIncident> selected = previewGrid.getSelectedItems();
-                List<AbstractDisasterIncident> saved = crisisAiUseCase.saveGeneratedIncidents(
-                        currentUser.getId(), new ArrayList<>(selected));
-                parentDialog.close();
-                refreshData();
-                ViewStyles.notifySuccess(saved.size() + " insiden berhasil disimpan.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        saveBtn.addClickListener(e -> ViewStyles.runSafely(() -> {
+            Set<AiGeneratedIncident> selected = previewGrid.getSelectedItems();
+            List<AbstractDisasterIncident> saved = crisisAiUseCase.saveGeneratedIncidents(
+                    currentUser.getId(), new ArrayList<>(selected));
+            parentDialog.close();
+            refreshData();
+            ViewStyles.notifySuccess(saved.size() + " insiden berhasil disimpan.");
+        }));
 
         VerticalLayout panel = new VerticalLayout(hint, promptArea, chipRow, new HorizontalLayout(generateBtn, saveBtn), progressBar, previewGrid);
         panel.setPadding(false);
@@ -1675,23 +1655,19 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
             ViewStyles.notifyInfo("Skenario lengkap siap ditinjau.");
         }));
 
-        saveBtn.addClickListener(e -> {
-            try {
-                CrisisAiUseCase.SavedScenarioResult result = crisisAiUseCase.saveFullScenario(
-                        currentUser.getId(),
-                        new ArrayList<>(incidentPreviewGrid.getSelectedItems()),
-                        new ArrayList<>(unitPreviewGrid.getSelectedItems())
-                );
-                parentDialog.close();
-                refreshData();
-                ViewStyles.notifySuccess(String.format(
-                        "Tersimpan %d insiden dan %d unit respon.",
-                        result.incidents().size(), result.units().size()
-                ));
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        saveBtn.addClickListener(e -> ViewStyles.runSafely(() -> {
+            CrisisAiUseCase.SavedScenarioResult result = crisisAiUseCase.saveFullScenario(
+                    currentUser.getId(),
+                    new ArrayList<>(incidentPreviewGrid.getSelectedItems()),
+                    new ArrayList<>(unitPreviewGrid.getSelectedItems())
+            );
+            parentDialog.close();
+            refreshData();
+            ViewStyles.notifySuccess(String.format(
+                    "Tersimpan %d insiden dan %d unit respon.",
+                    result.incidents().size(), result.units().size()
+            ));
+        }));
 
         VerticalLayout panel = new VerticalLayout(hint, promptArea, chipRow, new HorizontalLayout(generateBtn, saveBtn), progressBar, previewBox);
         panel.setPadding(false);
@@ -1734,16 +1710,12 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
             applyBtn.setVisible(!plan.getRecommendations().isEmpty());
         }));
 
-        applyBtn.addClickListener(e -> {
-            try {
-                List<ResponseUnit> deployed = crisisAiUseCase.executeTacticalPlan(currentUser.getId(), currentPlan[0]);
-                parentDialog.close();
-                refreshData();
-                ViewStyles.notifySuccess(deployed.size() + " unit berhasil ditugaskan.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        applyBtn.addClickListener(e -> ViewStyles.runSafely(() -> {
+            List<ResponseUnit> deployed = crisisAiUseCase.executeTacticalPlan(currentUser.getId(), currentPlan[0]);
+            parentDialog.close();
+            refreshData();
+            ViewStyles.notifySuccess(deployed.size() + " unit berhasil ditugaskan.");
+        }));
 
         VerticalLayout panel = new VerticalLayout(hint, new HorizontalLayout(analyzeBtn, applyBtn), progressBar, sitRep, recGrid);
         panel.setPadding(false);
@@ -1879,12 +1851,12 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         double rawScore = switch (selected) {
             case FLOOD -> (Math.max(0.0, safeDouble(params.waterLevelField().getValue())) / 300.0) * 6.0
                     + (Math.max(0.0, safeDouble(params.floodedAreaField().getValue())) / 50.0) * 4.0;
-            case EARTHQUAKE -> (Math.min(10.0, Math.max(0.0, safeDouble(params.magnitudeField().getValue()))) * 1.15)
+            case EARTHQUAKE -> (Math.clamp(safeDouble(params.magnitudeField().getValue()), 0.0, 10.0) * 1.15)
                     - (Math.max(1.0, safeDouble(params.depthField().getValue())) / 100.0);
             case WILDFIRE -> (Math.max(0, safeInt(params.hotspotField().getValue())) / 20.0) * 5.0
                     + (Math.max(0.0, safeDouble(params.windField().getValue())) / 80.0) * 5.0;
         };
-        double clamped = Math.round(Math.min(10.0, Math.max(0.0, rawScore)) * 100.0) / 100.0;
+        double clamped = Math.round(Math.clamp(rawScore, 0.0, 10.0) * 100.0) / 100.0;
         formulaText.setText(FORMULA_PREFIX + presenter.incidentFormulaSummary(selected));
         formulaScoreSlot.removeAll();
         Span scoreLabel = new Span("Estimasi skor awal:");
@@ -1900,12 +1872,10 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
                                                 HazardParamInputs params,
                                                 Runnable updateFormulaPreview) {
         dynamicParams.removeAll();
-        if (selected == IncidentType.FLOOD) {
-            dynamicParams.add(params.waterLevelField(), params.floodedAreaField());
-        } else if (selected == IncidentType.EARTHQUAKE) {
-            dynamicParams.add(params.magnitudeField(), params.depthField());
-        } else {
-            dynamicParams.add(params.windField(), params.hotspotField());
+        switch (selected) {
+            case FLOOD -> dynamicParams.add(params.waterLevelField(), params.floodedAreaField());
+            case EARTHQUAKE -> dynamicParams.add(params.magnitudeField(), params.depthField());
+            case WILDFIRE -> dynamicParams.add(params.windField(), params.hotspotField());
         }
         updateFormulaPreview.run();
     }
@@ -1973,14 +1943,10 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     }
 
     private Upload buildCoverUpload(String[] uploadedCover) {
-        Upload coverUpload = new Upload(UploadHandler.inMemory((metadata, data) -> {
-            try {
-                uploadedCover[0] = fileStorage.storeImage("incidents", metadata.contentType(), data);
-                ViewStyles.notifySuccess("Foto insiden siap disimpan.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        }));
+        Upload coverUpload = new Upload(UploadHandler.inMemory((metadata, data) -> ViewStyles.runSafely(() -> {
+            uploadedCover[0] = fileStorage.storeImage("incidents", metadata.contentType(), data);
+            ViewStyles.notifySuccess("Foto insiden siap disimpan.");
+        })));
         coverUpload.setAcceptedFileTypes("image/jpeg", "image/png", "image/webp");
         coverUpload.setMaxFiles(1);
         coverUpload.setMaxFileSize((int) FileStorage.MAX_FILE_SIZE_BYTES);
@@ -2094,7 +2060,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         }
         try {
             return userUseCase.getById(actorUserId).getFullName();
-        } catch (DomainException ex) {
+        } catch (DomainException _) {
             return actorUserId;
         }
     }

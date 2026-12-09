@@ -242,15 +242,11 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         autoDeployBtn.addClickListener(e -> autoDeployStandbyUnits());
 
         recallAllBtn.addThemeVariants(ButtonVariant.LUMO_CONTRAST, ButtonVariant.LUMO_SMALL);
-        recallAllBtn.addClickListener(e -> {
-            try {
-                int recalled = deploymentUseCase.recallAllUserUnits(currentUser.getId());
-                refreshData();
-                ViewStyles.notifySuccess(recalled + " unit berhasil ditarik ke status Siaga.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        recallAllBtn.addClickListener(e -> ViewStyles.runSafely(() -> {
+            int recalled = deploymentUseCase.recallAllUserUnits(currentUser.getId());
+            refreshData();
+            ViewStyles.notifySuccess(recalled + " unit berhasil ditarik ke status Siaga.");
+        }));
 
         bulkDeleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
         bulkDeleteBtn.setEnabled(false);
@@ -263,16 +259,12 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
                     "Hapus Unit Terpilih",
                     "Hapus permanen " + selected.size() + " unit respon terpilih? Unit yang masih bertugas akan otomatis ditarik terlebih dahulu.",
                     "Hapus " + selected.size() + " Unit",
-                    () -> {
-                        try {
-                            List<String> ids = selected.stream().map(ResponseUnit::getId).toList();
-                            int count = deploymentUseCase.deleteUnits(currentUser.getId(), ids, true);
-                            refreshData();
-                            ViewStyles.notifySuccess(count + " unit respon berhasil dihapus.");
-                        } catch (DomainException ex) {
-                            ViewStyles.notifyError(ex.getMessage());
-                        }
-                    }
+                    () -> ViewStyles.runSafely(() -> {
+                        List<String> ids = selected.stream().map(ResponseUnit::getId).toList();
+                        int count = deploymentUseCase.deleteUnits(currentUser.getId(), ids, true);
+                        refreshData();
+                        ViewStyles.notifySuccess(count + " unit respon berhasil dihapus.");
+                    })
             );
         });
 
@@ -281,15 +273,11 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
                 "Hapus Semua Unit",
                 "Yakin ingin menghapus SEMUA unit respon milik Anda? Unit yang sedang bertugas akan ditarik lalu dihapus permanen.",
                 "Hapus Semua Unit",
-                () -> {
-                    try {
-                        int count = deploymentUseCase.deleteAllUserUnits(currentUser.getId());
-                        refreshData();
-                        ViewStyles.notifySuccess(count + " unit respon berhasil dihapus.");
-                    } catch (DomainException ex) {
-                        ViewStyles.notifyError(ex.getMessage());
-                    }
-                }
+                () -> ViewStyles.runSafely(() -> {
+                    int count = deploymentUseCase.deleteAllUserUnits(currentUser.getId());
+                    refreshData();
+                    ViewStyles.notifySuccess(count + " unit respon berhasil dihapus.");
+                })
         ));
 
         HorizontalLayout rightButtons = new HorizontalLayout(autoDeployBtn, recallAllBtn, bulkDeleteBtn, clearAllBtn);
@@ -452,22 +440,18 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         aiAssistRow.expand(aiQuickPrompt);
         aiAssistRow.setVisible(!isEdit);
 
-        Button saveBtn = new Button("Simpan", e -> {
-            try {
-                int cap = capacityField.getValue() == null ? 0 : capacityField.getValue();
-                if (isEdit) {
-                    deploymentUseCase.updateUnit(currentUser.getId(), existing.getId(), nameField.getValue(), cap);
-                    ViewStyles.notifySuccess("Unit diperbarui.");
-                } else {
-                    deploymentUseCase.createUnit(currentUser.getId(), typeBox.getValue(), nameField.getValue(), cap);
-                    ViewStyles.notifySuccess("Unit ditambahkan.");
-                }
-                dialog.close();
-                refreshData();
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
+        Button saveBtn = new Button("Simpan", e -> ViewStyles.runSafely(() -> {
+            int cap = capacityField.getValue() == null ? 0 : capacityField.getValue();
+            if (isEdit) {
+                deploymentUseCase.updateUnit(currentUser.getId(), existing.getId(), nameField.getValue(), cap);
+                ViewStyles.notifySuccess("Unit diperbarui.");
+            } else {
+                deploymentUseCase.createUnit(currentUser.getId(), typeBox.getValue(), nameField.getValue(), cap);
+                ViewStyles.notifySuccess("Unit ditambahkan.");
             }
-        });
+            dialog.close();
+            refreshData();
+        }));
         saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
         dialog.add(new VerticalLayout(aiAssistRow, aiFillProgress, typeBox, nameField, capacityField));
@@ -532,18 +516,14 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
                 }
         ));
 
-        saveBtn.addClickListener(e -> {
-            try {
-                Set<AiGeneratedUnit> selected = previewGrid.getSelectedItems();
-                List<ResponseUnit> saved = crisisAiUseCase.saveGeneratedUnits(
-                        currentUser.getId(), new ArrayList<>(selected));
-                dialog.close();
-                refreshData();
-                ViewStyles.notifySuccess(saved.size() + " unit respon AI berhasil disimpan.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        saveBtn.addClickListener(e -> ViewStyles.runSafely(() -> {
+            Set<AiGeneratedUnit> selected = previewGrid.getSelectedItems();
+            List<ResponseUnit> saved = crisisAiUseCase.saveGeneratedUnits(
+                    currentUser.getId(), new ArrayList<>(selected));
+            dialog.close();
+            refreshData();
+            ViewStyles.notifySuccess(saved.size() + " unit respon AI berhasil disimpan.");
+        }));
 
         VerticalLayout body = new VerticalLayout(promptArea, chipRow, new HorizontalLayout(generateBtn, saveBtn), progressBar, previewGrid);
         body.setPadding(false);
@@ -581,14 +561,12 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
             if (loadedPlan[0] == null) {
                 return;
             }
-            try {
+            ViewStyles.runSafely(() -> {
                 List<ResponseUnit> deployed = crisisAiUseCase.executeTacticalPlan(currentUser.getId(), loadedPlan[0]);
                 dialog.close();
                 refreshData();
                 ViewStyles.notifySuccess(deployed.size() + " unit berhasil ditugaskan.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
+            });
         });
         applyBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
         applyBtn.setEnabled(false);
@@ -638,16 +616,12 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         incidentBox.setValue(openIncidents.getFirst());
         incidentBox.setWidthFull();
 
-        Button deployBtn = new Button("Berangkatkan Unit", e -> {
-            try {
-                deploymentUseCase.deployUnit(currentUser.getId(), unit.getId(), incidentBox.getValue().getId());
-                dialog.close();
-                refreshData();
-                ViewStyles.notifySuccess("Unit berhasil ditugaskan.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        Button deployBtn = new Button("Berangkatkan Unit", e -> ViewStyles.runSafely(() -> {
+            deploymentUseCase.deployUnit(currentUser.getId(), unit.getId(), incidentBox.getValue().getId());
+            dialog.close();
+            refreshData();
+            ViewStyles.notifySuccess("Unit berhasil ditugaskan.");
+        }));
         deployBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
         dialog.add(incidentBox);
