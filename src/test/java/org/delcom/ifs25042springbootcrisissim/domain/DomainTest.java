@@ -7,6 +7,9 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiTacticalPlan;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.EarthquakeIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentDetails;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentHazardMetrics;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentSnapshot;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatusFilter;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType;
@@ -15,7 +18,6 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEventType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentTypeFilter;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.LogisticsConvoy;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.MedicalTeam;
-import org.delcom.ifs25042springbootcrisissim.domain.entity.ResponseUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.Role;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.SearchAndRescueUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.SimulationTickReport;
@@ -190,7 +192,7 @@ class DomainTest {
 
     @Test
     void floodEarthquakeAndWildfireCalculatePolymorphicSeverityAndProgress() {
-        FloodIncident flood = new FloodIncident("u1", "Banjir", "Desc", "Medan", 100, "/img.png", 150.0, 25.0);
+        FloodIncident flood = new FloodIncident("u1", new IncidentDetails("Banjir", "Desc", "Medan", 100, "/img.png"), 150.0, 25.0);
         assertEquals(IncidentType.FLOOD, flood.getIncidentType());
         assertEquals(5.0, flood.getSeverityScore());
         assertTrue(flood.isOpen());
@@ -202,7 +204,7 @@ class DomainTest {
         assertThrows(ValidationException.class, () -> flood.updateFloodParameters(-1, 10));
         assertThrows(ValidationException.class, () -> flood.updateFloodParameters(10, -1));
 
-        EarthquakeIncident quake = new EarthquakeIncident("u1", "Gempa", "Desc", "Toba", 100, null, 6.0, 50.0);
+        EarthquakeIncident quake = new EarthquakeIncident("u1", new IncidentDetails("Gempa", "Desc", "Toba", 100, null), 6.0, 50.0);
         assertEquals(IncidentType.EARTHQUAKE, quake.getIncidentType());
         assertEquals(6.4, quake.getSeverityScore());
         quake.simulateHourlyProgression();
@@ -213,7 +215,7 @@ class DomainTest {
         assertThrows(ValidationException.class, () -> quake.updateEarthquakeParameters(10.1, 10));
         assertThrows(ValidationException.class, () -> quake.updateEarthquakeParameters(5.0, 0));
 
-        WildfireIncident fire = new WildfireIncident("u1", "Api", "Desc", "Riau", 50, null, 40.0, 10);
+        WildfireIncident fire = new WildfireIncident("u1", new IncidentDetails("Api", "Desc", "Riau", 50, null), 40.0, 10);
         assertEquals(IncidentType.WILDFIRE, fire.getIncidentType());
         assertEquals(5.0, fire.getSeverityScore());
         fire.simulateHourlyProgression();
@@ -226,7 +228,7 @@ class DomainTest {
 
     @Test
     void incidentLifecycleValidationAndCommonMutations() {
-        FloodIncident incident = new FloodIncident("u1", "Banjir", "Desc", "Lokasi", 50, null, 90.0, 10.0);
+        FloodIncident incident = new FloodIncident("u1", new IncidentDetails("Banjir", "Desc", "Lokasi", 50, null), 90.0, 10.0);
         incident.updateCommonFields("Banjir Update", "Desc Baru", "Lokasi Baru", 80, "/cover.png");
         assertEquals("Banjir Update", incident.getTitle());
         assertEquals("Desc Baru", incident.getDescription());
@@ -265,13 +267,17 @@ class DomainTest {
         assertThrows(ValidationException.class, () -> incident.updateCommonFields("t", "d", "l", -1, null));
 
         assertThrows(ValidationException.class, () -> new FloodIncident(
-                null, "u1", "t", "d", "l", IncidentStatus.REPORTED, 0, 1.0, null, null, 1.0, 1.0));
+                new IncidentSnapshot(null, "u1", new IncidentDetails("t", "d", "l", 0, null), IncidentStatus.REPORTED, 1.0, null),
+                1.0, 1.0));
         assertThrows(ValidationException.class, () -> new FloodIncident(
-                " ", "u1", "t", "d", "l", IncidentStatus.REPORTED, 0, 1.0, null, null, 1.0, 1.0));
+                new IncidentSnapshot(" ", "u1", new IncidentDetails("t", "d", "l", 0, null), IncidentStatus.REPORTED, 1.0, null),
+                1.0, 1.0));
         assertThrows(ValidationException.class, () -> new FloodIncident(
-                "id", "u1", "t", "d", "l", null, 0, 1.0, null, null, 1.0, 1.0));
+                new IncidentSnapshot("id", "u1", new IncidentDetails("t", "d", "l", 0, null), null, 1.0, null),
+                1.0, 1.0));
         assertThrows(ValidationException.class, () -> new FloodIncident(
-                "id", "u1", "t", "d", "l", IncidentStatus.REPORTED, -5, 1.0, null, null, 1.0, 1.0));
+                new IncidentSnapshot("id", "u1", new IncidentDetails("t", "d", "l", -5, null), IncidentStatus.REPORTED, 1.0, null),
+                1.0, 1.0));
     }
 
     @Test
@@ -285,8 +291,8 @@ class DomainTest {
         assertEquals(UnitType.LOGISTICS, log.getUnitType());
         assertEquals(UnitStatus.STANDBY, med.getStatus());
 
-        FloodIncident flood = new FloodIncident("u1", "Banjir", "D", "L", 100, null, 200.0, 20.0);
-        WildfireIncident fire = new WildfireIncident("u1", "Api", "D", "L", 50, null, 40.0, 10);
+        FloodIncident flood = new FloodIncident("u1", new IncidentDetails("Banjir", "D", "L", 100, null), 200.0, 20.0);
+        WildfireIncident fire = new WildfireIncident("u1", new IncidentDetails("Api", "D", "L", 50, null), 40.0, 10);
 
         double floodBefore = flood.getSeverityScore();
         med.applyReliefEffect(flood);
@@ -297,7 +303,7 @@ class DomainTest {
         sar.applyReliefEffect(flood);
         assertEquals(Math.round((beforeSarFlood - 1.3) * 100.0) / 100.0, flood.getSeverityScore());
 
-        EarthquakeIncident quake = new EarthquakeIncident("u1", "Gempa", "D", "L", 40, null, 6.0, 10.0);
+        EarthquakeIncident quake = new EarthquakeIncident("u1", new IncidentDetails("Gempa", "D", "L", 40, null), 6.0, 10.0);
         double beforeSarQuake = quake.getSeverityScore();
         sar.applyReliefEffect(quake);
         assertEquals(Math.round((beforeSarQuake - 1.3) * 100.0) / 100.0, quake.getSeverityScore());
@@ -372,10 +378,12 @@ class DomainTest {
 
         Instant t1 = Instant.parse("2026-01-01T00:00:00Z");
         Instant t2 = Instant.parse("2026-01-02T00:00:00Z");
-        FloodIncident olderHighSev = new FloodIncident("1", "u1", "A", "D", "L",
-                IncidentStatus.ACTIVE, 10, 9.0, null, t1, 250, 40);
-        FloodIncident newerLowSev = new FloodIncident("2", "u1", "B", "D", "L",
-                IncidentStatus.ACTIVE, 500, 3.0, null, t2, 50, 5);
+        FloodIncident olderHighSev = new FloodIncident(
+                new IncidentSnapshot("1", "u1", new IncidentDetails("A", "D", "L", 10, null), IncidentStatus.ACTIVE, 9.0, t1),
+                250, 40);
+        FloodIncident newerLowSev = new FloodIncident(
+                new IncidentSnapshot("2", "u1", new IncidentDetails("B", "D", "L", 500, null), IncidentStatus.ACTIVE, 3.0, t2),
+                50, 5);
         List<AbstractDisasterIncident> items = List.of(olderHighSev, newerLowSev);
 
         assertEquals("2", items.stream().sorted(SortOption.NEWEST_FIRST.comparator()).findFirst().orElseThrow().getId());
@@ -384,7 +392,7 @@ class DomainTest {
         assertEquals("2", items.stream().sorted(SortOption.AFFECTED_DESC.comparator()).findFirst().orElseThrow().getId());
 
         AiGeneratedIncident floodDraft = new AiGeneratedIncident(
-                IncidentType.FLOOD, "T", "D", "L", -5, -1, -2, 0.0, 0.0, -3, -4);
+                IncidentType.FLOOD, "T", "D", "L", -5, new IncidentHazardMetrics(-1, -2, 0.0, 0.0, -3, -4));
         assertEquals("D", floodDraft.getDescription());
         assertEquals("L", floodDraft.getLocation());
         assertEquals(0, floodDraft.getAffectedPeople());
@@ -398,28 +406,29 @@ class DomainTest {
         assertTrue(floodDraft.toDomainIncident("u1") instanceof FloodIncident);
 
         AiGeneratedIncident quakeDraft = new AiGeneratedIncident(
-                IncidentType.EARTHQUAKE, "T", "D", "L", 10, 0, 0, 12.0, 5.0, 0, 0);
+                IncidentType.EARTHQUAKE, "T", "D", "L", 10, new IncidentHazardMetrics(0, 0, 12.0, 5.0, 0, 0));
         assertEquals(10.0, quakeDraft.getMagnitude());
         assertTrue(quakeDraft.toDomainIncident("u1") instanceof EarthquakeIncident);
 
         AiGeneratedIncident fireDraft = new AiGeneratedIncident(
-                IncidentType.WILDFIRE, "T", "D", "L", 10, 0, 0, 5.0, 5.0, 20.0, 4);
+                IncidentType.WILDFIRE, "T", "D", "L", 10, new IncidentHazardMetrics(0, 0, 5.0, 5.0, 20.0, 4));
         assertTrue(fireDraft.toDomainIncident("u1") instanceof WildfireIncident);
 
+        IncidentHazardMetrics validMetrics = new IncidentHazardMetrics(0, 0, 5, 5, 0, 0);
         assertThrows(ValidationException.class, () -> new AiGeneratedIncident(
-                null, "T", "D", "L", 1, 0, 0, 5, 5, 0, 0));
+                null, "T", "D", "L", 1, validMetrics));
         assertThrows(ValidationException.class, () -> new AiGeneratedIncident(
-                IncidentType.FLOOD, null, "D", "L", 1, 0, 0, 5, 5, 0, 0));
+                IncidentType.FLOOD, null, "D", "L", 1, validMetrics));
         assertThrows(ValidationException.class, () -> new AiGeneratedIncident(
-                IncidentType.FLOOD, " ", "D", "L", 1, 0, 0, 5, 5, 0, 0));
+                IncidentType.FLOOD, " ", "D", "L", 1, validMetrics));
         assertThrows(ValidationException.class, () -> new AiGeneratedIncident(
-                IncidentType.FLOOD, "T", null, "L", 1, 0, 0, 5, 5, 0, 0));
+                IncidentType.FLOOD, "T", null, "L", 1, validMetrics));
         assertThrows(ValidationException.class, () -> new AiGeneratedIncident(
-                IncidentType.FLOOD, "T", " ", "L", 1, 0, 0, 5, 5, 0, 0));
+                IncidentType.FLOOD, "T", " ", "L", 1, validMetrics));
         assertThrows(ValidationException.class, () -> new AiGeneratedIncident(
-                IncidentType.FLOOD, "T", "D", null, 1, 0, 0, 5, 5, 0, 0));
+                IncidentType.FLOOD, "T", "D", null, 1, validMetrics));
         assertThrows(ValidationException.class, () -> new AiGeneratedIncident(
-                IncidentType.FLOOD, "T", "D", " ", 1, 0, 0, 5, 5, 0, 0));
+                IncidentType.FLOOD, "T", "D", " ", 1, validMetrics));
 
         AiTacticalPlan blankPlan = new AiTacticalPlan(" ", null);
         assertEquals("Ringkasan taktis tidak tersedia.", blankPlan.getSituationSummary());

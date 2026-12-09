@@ -22,8 +22,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
-import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 public final class IncidentHistoryDialog {
 
@@ -41,20 +41,20 @@ public final class IncidentHistoryDialog {
     public static void openEditable(AbstractDisasterIncident incident,
                                     Supplier<List<IncidentEvent>> loader,
                                     Consumer<String> onAddNote,
-                                    Function<String, String> actorResolver) {
+                                    UnaryOperator<String> actorResolver) {
         openDialog(incident, loader, onAddNote, actorResolver, false);
     }
 
     public static void openReadOnly(AbstractDisasterIncident incident,
                                     Supplier<List<IncidentEvent>> loader,
-                                    Function<String, String> actorResolver) {
+                                    UnaryOperator<String> actorResolver) {
         openDialog(incident, loader, null, actorResolver, true);
     }
 
     private static void openDialog(AbstractDisasterIncident incident,
                                    Supplier<List<IncidentEvent>> loader,
                                    Consumer<String> onAddNote,
-                                   Function<String, String> actorResolver,
+                                   UnaryOperator<String> actorResolver,
                                    boolean readOnly) {
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Riwayat Insiden: " + incident.getTitle());
@@ -68,7 +68,7 @@ public final class IncidentHistoryDialog {
 
     public static TimelinePanel createTimelineSection(Supplier<List<IncidentEvent>> loader,
                                                       Consumer<String> onAddNote,
-                                                      Function<String, String> actorResolver,
+                                                      UnaryOperator<String> actorResolver,
                                                       boolean readOnly) {
         VerticalLayout container = new VerticalLayout();
         container.setPadding(false);
@@ -122,7 +122,7 @@ public final class IncidentHistoryDialog {
 
     private static void renderTimelineItems(Div listBox,
                                             List<IncidentEvent> events,
-                                            Function<String, String> actorResolver) {
+                                            UnaryOperator<String> actorResolver) {
         listBox.removeAll();
         if (events == null || events.isEmpty()) {
             Paragraph empty = new Paragraph(

@@ -92,9 +92,10 @@ public class SchemaInitializer {
         jdbcHelper.withConnection(conn -> {
             try (Statement stmt = conn.createStatement()) {
                 for (String ddl : DDL_STATEMENTS) {
-                    stmt.execute(ddl);
+                    stmt.addBatch(ddl);
                 }
-                stmt.execute("ALTER TABLE users ALTER COLUMN password_hash SET DATA TYPE VARCHAR(255)");
+                stmt.addBatch("ALTER TABLE users ALTER COLUMN password_hash SET DATA TYPE VARCHAR(255)");
+                stmt.executeBatch();
             }
             return null;
         });

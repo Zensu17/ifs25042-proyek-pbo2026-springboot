@@ -15,6 +15,9 @@ import java.util.Locale;
 
 public class CrisisPresenter {
 
+    private static final String BADGE_CONTRAST = "badge contrast";
+    private static final String BADGE_SUCCESS = "badge success";
+
     public record DashboardSummary(
             long totalIncidents,
             long openIncidents,
@@ -64,9 +67,9 @@ public class CrisisPresenter {
             return "badge error";
         }
         if (score >= 4.0) {
-            return "badge contrast";
+            return BADGE_CONTRAST;
         }
-        return "badge success";
+        return BADGE_SUCCESS;
     }
 
     public String severityLabel(double score) {
@@ -85,16 +88,16 @@ public class CrisisPresenter {
         return switch (status) {
             case REPORTED -> "badge";
             case ACTIVE -> "badge error";
-            case CONTAINED -> "badge contrast";
-            case RESOLVED -> "badge success";
+            case CONTAINED -> BADGE_CONTRAST;
+            case RESOLVED -> BADGE_SUCCESS;
         };
     }
 
     public String unitStatusBadgeTheme(UnitStatus status) {
         return switch (status) {
-            case STANDBY -> "badge success";
+            case STANDBY -> BADGE_SUCCESS;
             case DEPLOYED -> "badge primary";
-            case MAINTENANCE -> "badge contrast";
+            case MAINTENANCE -> BADGE_CONTRAST;
         };
     }
 
@@ -146,14 +149,20 @@ public class CrisisPresenter {
         }
         double netDelta = Math.round((naturalDelta - unitReduction) * 100.0) / 100.0;
         String sign = netDelta >= 0 ? "+" : "";
-        String victimNote = incident instanceof EarthquakeIncident
-                ? (hasLogistics
-                        ? "lonjakan korban gempa ditahan logistik, evakuasi medis -" + medicalRelief + "/jam"
-                        : "tanpa konvoi logistik korban gempa +10%/jam, evakuasi medis -" + medicalRelief + "/jam")
-                : "evakuasi medis -" + medicalRelief + " korban/jam";
+        String victimNote = formatVictimNote(incident, hasLogistics, medicalRelief);
         return String.format(Locale.US,
                 "Eskalasi alam +%.2f/jam | Reduksi %d unit -%.2f/jam | Proyeksi %s%.2f bahaya/jam (%s).",
                 naturalDelta, deployedUnits.size(), unitReduction, sign, netDelta, victimNote);
+    }
+
+    private static String formatVictimNote(AbstractDisasterIncident incident,
+                                           boolean hasLogistics, int medicalRelief) {
+        if (incident instanceof EarthquakeIncident) {
+            return hasLogistics
+                    ? "lonjakan korban gempa ditahan logistik, evakuasi medis -" + medicalRelief + "/jam"
+                    : "tanpa konvoi logistik korban gempa +10%/jam, evakuasi medis -" + medicalRelief + "/jam";
+        }
+        return "evakuasi medis -" + medicalRelief + " korban/jam";
     }
 
     private static double naturalHourlySeverityDelta(AbstractDisasterIncident incident) {

@@ -29,7 +29,6 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
     private final UserUseCase userUseCase;
     private final FileStorage fileStorage;
 
-    private User currentUser;
     private String uploadedAvatarPath;
 
     private final Avatar avatarPreview = new Avatar();
@@ -63,9 +62,13 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
                 "Yakin ingin menghapus foto profil Anda saat ini?",
                 "Hapus Foto",
                 () -> {
+                    User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
+                    if (user == null) {
+                        return;
+                    }
                     try {
-                        String oldAvatar = currentUser.getAvatarPath();
-                        currentUser = userUseCase.clearAvatar(currentUser.getId());
+                        String oldAvatar = user.getAvatarPath();
+                        userUseCase.clearAvatar(user.getId());
                         uploadedAvatarPath = null;
                         avatarPreview.setImage(null);
                         removeAvatarBtn.setVisible(false);
@@ -106,10 +109,14 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
         fullNameField.setRequired(true);
 
         Button saveProfileBtn = new Button("Simpan Profil", VaadinIcon.CHECK.create(), e -> {
+            User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
+            if (user == null) {
+                return;
+            }
             try {
-                String oldAvatar = currentUser.getAvatarPath();
-                currentUser = userUseCase.updateProfile(
-                        currentUser.getId(),
+                String oldAvatar = user.getAvatarPath();
+                userUseCase.updateProfile(
+                        user.getId(),
                         fullNameField.getValue(),
                         uploadedAvatarPath
                 );
@@ -137,8 +144,12 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
         hint.getStyle().set("color", "var(--crisis-muted)").set("font-size", "0.84rem");
 
         Button changePassBtn = new Button("Ganti Password", VaadinIcon.LOCK.create(), e -> {
+            User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
+            if (user == null) {
+                return;
+            }
             try {
-                userUseCase.changePassword(currentUser.getId(), currentPass.getValue(), newPass.getValue());
+                userUseCase.changePassword(user.getId(), currentPass.getValue(), newPass.getValue());
                 currentPass.clear();
                 newPass.clear();
                 ViewStyles.notifySuccess("Password berhasil diubah.");
@@ -157,21 +168,21 @@ public class ProfileView extends VerticalLayout implements BeforeEnterObserver {
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        currentUser = AuthSession.getCurrentUser(userUseCase).orElse(null);
-        if (currentUser == null) {
+        User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
+        if (user == null) {
             event.rerouteTo(LoginView.class);
             return;
         }
-        avatarPreview.setName(currentUser.getFullName());
-        boolean hasAvatar = currentUser.getAvatarPath() != null && !currentUser.getAvatarPath().isBlank();
+        avatarPreview.setName(user.getFullName());
+        boolean hasAvatar = user.getAvatarPath() != null && !user.getAvatarPath().isBlank();
         if (hasAvatar) {
-            avatarPreview.setImage(currentUser.getAvatarPath());
+            avatarPreview.setImage(user.getAvatarPath());
         } else {
             avatarPreview.setImage(null);
         }
         removeAvatarBtn.setVisible(hasAvatar);
-        usernameField.setValue(currentUser.getUsername());
-        fullNameField.setValue(currentUser.getFullName());
+        usernameField.setValue(user.getUsername());
+        fullNameField.setValue(user.getFullName());
     }
 
     private void deleteFileQuietly(String path) {

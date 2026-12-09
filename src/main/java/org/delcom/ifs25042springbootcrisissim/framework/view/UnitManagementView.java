@@ -43,6 +43,7 @@ import org.delcom.ifs25042springbootcrisissim.usecase.UserUseCase;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -56,6 +57,12 @@ import java.util.stream.Collectors;
 @PageTitle("Unit Respon | CrisisSim")
 public class UnitManagementView extends VerticalLayout implements BeforeEnterObserver {
 
+    private static final String STYLE_FLEX_WRAP = "flex-wrap";
+    private static final String CLASS_LEGEND_ITEM = "crisis-legend-item";
+    private static final String FILTER_ALL = "Semua";
+    private static final String LABEL_UNIT_NAME = "Nama Unit";
+    private static final String ATTR_TITLE = "title";
+
     private final UserUseCase userUseCase;
     private final DeploymentUseCase deploymentUseCase;
     private final CrisisUseCase crisisUseCase;
@@ -63,7 +70,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
     private final CrisisPresenter presenter;
 
     private User currentUser;
-    private Map<String, String> incidentTitleById = Map.of();
+    private final Map<String, String> incidentTitleById = new HashMap<>();
 
     private final Div metricsBar = new Div();
     private final Map<String, Button> typeChipButtons = new LinkedHashMap<>();
@@ -116,7 +123,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         filterBar.addClassName("crisis-filter-bar");
         filterBar.setAlignItems(Alignment.END);
         filterBar.expand(searchField);
-        filterBar.getStyle().set("flex-wrap", "wrap");
+        filterBar.getStyle().set(STYLE_FLEX_WRAP, "wrap");
 
         configureGrid();
         configureBulkBar();
@@ -126,17 +133,17 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
                 ViewStyles.badge(UnitStatus.STANDBY.getLabel(), presenter.unitStatusBadgeTheme(UnitStatus.STANDBY)),
                 new Span("Tersedia untuk dikirim")
         );
-        legendStandby.addClassName("crisis-legend-item");
+        legendStandby.addClassName(CLASS_LEGEND_ITEM);
         Div legendDeployed = new Div(
                 ViewStyles.badge(UnitStatus.DEPLOYED.getLabel(), presenter.unitStatusBadgeTheme(UnitStatus.DEPLOYED)),
                 new Span("Sedang menangani insiden")
         );
-        legendDeployed.addClassName("crisis-legend-item");
+        legendDeployed.addClassName(CLASS_LEGEND_ITEM);
         Div legendMaint = new Div(
                 ViewStyles.badge(UnitStatus.MAINTENANCE.getLabel(), presenter.unitStatusBadgeTheme(UnitStatus.MAINTENANCE)),
                 new Span("Tidak tersedia sementara")
         );
-        legendMaint.addClassName("crisis-legend-item");
+        legendMaint.addClassName(CLASS_LEGEND_ITEM);
 
         Div statusLegend = new Div(legendStandby, legendDeployed, legendMaint);
         statusLegend.addClassName("crisis-status-legend");
@@ -182,13 +189,13 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         searchField.setValueChangeMode(ValueChangeMode.EAGER);
         searchField.addValueChangeListener(e -> refreshData());
 
-        statusFilter.setItems("Semua", UnitStatus.STANDBY.getLabel(), UnitStatus.DEPLOYED.getLabel(), UnitStatus.MAINTENANCE.getLabel());
-        statusFilter.setValue("Semua");
+        statusFilter.setItems(FILTER_ALL, UnitStatus.STANDBY.getLabel(), UnitStatus.DEPLOYED.getLabel(), UnitStatus.MAINTENANCE.getLabel());
+        statusFilter.setValue(FILTER_ALL);
         statusFilter.setWidth("170px");
         statusFilter.addValueChangeListener(e -> refreshData());
 
-        typeFilter.setItems("Semua", UnitType.MEDICAL.getLabel(), UnitType.SAR.getLabel(), UnitType.LOGISTICS.getLabel());
-        typeFilter.setValue("Semua");
+        typeFilter.setItems(FILTER_ALL, UnitType.MEDICAL.getLabel(), UnitType.SAR.getLabel(), UnitType.LOGISTICS.getLabel());
+        typeFilter.setValue(FILTER_ALL);
         typeFilter.setWidth("170px");
         typeFilter.addValueChangeListener(e -> {
             syncTypeChips();
@@ -200,7 +207,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         Div chips = new Div();
         chips.addClassName("crisis-quick-chips");
         for (String label : List.of(
-                "Semua",
+                FILTER_ALL,
                 UnitType.MEDICAL.getLabel(),
                 UnitType.SAR.getLabel(),
                 UnitType.LOGISTICS.getLabel()
@@ -219,7 +226,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
     }
 
     private void syncTypeChips() {
-        String active = typeFilter.getValue() == null ? "Semua" : typeFilter.getValue();
+        String active = typeFilter.getValue() == null ? FILTER_ALL : typeFilter.getValue();
         typeChipButtons.forEach((label, btn) -> {
             btn.removeClassName("is-active");
             if (label.equals(active)) {
@@ -287,7 +294,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
 
         HorizontalLayout rightButtons = new HorizontalLayout(autoDeployBtn, recallAllBtn, bulkDeleteBtn, clearAllBtn);
         rightButtons.setSpacing(true);
-        rightButtons.getStyle().set("flex-wrap", "wrap");
+        rightButtons.getStyle().set(STYLE_FLEX_WRAP, "wrap");
         bulkBar.addClassName("crisis-bulk-bar");
         bulkBar.add(selectionStatusLabel, rightButtons);
     }
@@ -296,7 +303,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         GridStyles.apply(unitGrid);
         unitGrid.setSelectionMode(Grid.SelectionMode.MULTI);
         unitGrid.addSelectionListener(e -> updateSelectionBar());
-        unitGrid.addColumn(ResponseUnit::getUnitName).setHeader("Nama Unit").setFlexGrow(1);
+        unitGrid.addColumn(ResponseUnit::getUnitName).setHeader(LABEL_UNIT_NAME).setFlexGrow(1);
         unitGrid.addComponentColumn(u -> ViewStyles.unitTypePill(u.getUnitType()))
                 .setHeader("Jenis").setAutoWidth(true);
         unitGrid.addColumn(ResponseUnit::getCapacity).setHeader("Kapasitas").setAutoWidth(true);
@@ -305,88 +312,92 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
                 u.getStatus().getLabel(),
                 presenter.unitStatusBadgeTheme(u.getStatus())
         )).setHeader("Status").setAutoWidth(true);
-        unitGrid.addColumn(u -> u.getAssignedIncidentId() == null
-                ? "-"
-                : incidentTitleById.getOrDefault(u.getAssignedIncidentId(), u.getAssignedIncidentId()))
+        unitGrid.addColumn(this::formatAssignedIncident)
                 .setHeader("Lokasi Tugas").setFlexGrow(1);
 
-        unitGrid.addComponentColumn(unit -> {
-            HorizontalLayout actions = new HorizontalLayout();
-            actions.addClassName("crisis-row-actions");
-            actions.setSpacing(false);
+        unitGrid.addComponentColumn(this::buildUnitActions).setHeader("Aksi").setAutoWidth(true);
+    }
 
-            if (unit.getStatus() == UnitStatus.STANDBY) {
-                Button deployBtn = new Button("Tugaskan", e -> openDeployDialog(unit));
-                deployBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
-                deployBtn.getElement().setAttribute("title", "Kirim unit Siaga ini ke insiden aktif");
-                Button maintBtn = new Button("Perawatan", e -> {
-                    try {
-                        deploymentUseCase.setMaintenance(currentUser.getId(), unit.getId());
-                        refreshData();
-                    } catch (DomainException ex) {
-                        ViewStyles.notifyError(ex.getMessage());
-                    }
-                });
-                maintBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
-                maintBtn.getElement().setAttribute("title", "Ubah ke Perawatan (sementara tidak tersedia)");
-                actions.add(deployBtn, maintBtn);
-            } else if (unit.getStatus() == UnitStatus.DEPLOYED) {
-                Button recallBtn = new Button("Tarik", e -> {
-                    try {
-                        deploymentUseCase.recallUnit(currentUser.getId(), unit.getId());
-                        refreshData();
-                    } catch (DomainException ex) {
-                        ViewStyles.notifyError(ex.getMessage());
-                    }
-                });
-                recallBtn.addThemeVariants(ButtonVariant.LUMO_CONTRAST, ButtonVariant.LUMO_SMALL);
-                recallBtn.getElement().setAttribute("title", "Kembalikan unit ke status Siaga");
-                actions.add(recallBtn);
-            } else {
-                Button standbyBtn = new Button("Siagakan", e -> {
-                    try {
-                        deploymentUseCase.markStandby(currentUser.getId(), unit.getId());
-                        refreshData();
-                    } catch (DomainException ex) {
-                        ViewStyles.notifyError(ex.getMessage());
-                    }
-                });
-                standbyBtn.addThemeVariants(ButtonVariant.LUMO_SUCCESS, ButtonVariant.LUMO_SMALL);
-                standbyBtn.getElement().setAttribute("title", "Selesai perawatan, aktifkan status Siaga");
-                actions.add(standbyBtn);
-            }
+    private String formatAssignedIncident(ResponseUnit unit) {
+        if (unit.getAssignedIncidentId() == null) {
+            return "-";
+        }
+        return incidentTitleById.getOrDefault(unit.getAssignedIncidentId(), unit.getAssignedIncidentId());
+    }
 
-            Button editBtn = new Button("Edit", e -> openUnitDialog(unit));
-            editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+    private HorizontalLayout buildUnitActions(ResponseUnit unit) {
+        HorizontalLayout actions = new HorizontalLayout();
+        actions.addClassName("crisis-row-actions");
+        actions.setSpacing(false);
+        addStatusActions(actions, unit);
 
-            Button delBtn = new Button("Hapus", VaadinIcon.TRASH.create(), e -> {
-                boolean deployed = unit.getStatus() == UnitStatus.DEPLOYED;
-                String msg = deployed
-                        ? "Unit '" + unit.getUnitName() + "' sedang bertugas di lapangan. Tarik dari tugas lalu hapus permanen?"
-                        : "Hapus permanen unit '" + unit.getUnitName() + "'?";
-                ViewStyles.confirmDelete(
-                        "Hapus Unit Respon",
-                        msg,
-                        deployed ? "Tarik & Hapus" : "Hapus",
-                        () -> {
-                            try {
-                                if (deployed) {
-                                    deploymentUseCase.forceDeleteUnit(currentUser.getId(), unit.getId());
-                                } else {
-                                    deploymentUseCase.deleteUnit(currentUser.getId(), unit.getId());
-                                }
-                                refreshData();
-                                ViewStyles.notifySuccess("Unit '" + unit.getUnitName() + "' dihapus.");
-                            } catch (DomainException ex) {
-                                ViewStyles.notifyError(ex.getMessage());
-                            }
-                        }
-                );
-            });
-            delBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
-            actions.add(editBtn, delBtn);
-            return actions;
-        }).setHeader("Aksi").setAutoWidth(true);
+        Button editBtn = new Button("Edit", e -> openUnitDialog(unit));
+        editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+
+        actions.add(editBtn, buildDeleteUnitButton(unit));
+        return actions;
+    }
+
+    private void addStatusActions(HorizontalLayout actions, ResponseUnit unit) {
+        if (unit.getStatus() == UnitStatus.STANDBY) {
+            Button deployBtn = new Button("Tugaskan", e -> openDeployDialog(unit));
+            deployBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
+            deployBtn.getElement().setAttribute(ATTR_TITLE, "Kirim unit Siaga ini ke insiden aktif");
+            Button maintBtn = new Button("Perawatan", e ->
+                    runUnitMutation(() -> deploymentUseCase.setMaintenance(currentUser.getId(), unit.getId())));
+            maintBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+            maintBtn.getElement().setAttribute(ATTR_TITLE, "Ubah ke Perawatan (sementara tidak tersedia)");
+            actions.add(deployBtn, maintBtn);
+            return;
+        }
+        if (unit.getStatus() == UnitStatus.DEPLOYED) {
+            Button recallBtn = new Button("Tarik", e ->
+                    runUnitMutation(() -> deploymentUseCase.recallUnit(currentUser.getId(), unit.getId())));
+            recallBtn.addThemeVariants(ButtonVariant.LUMO_CONTRAST, ButtonVariant.LUMO_SMALL);
+            recallBtn.getElement().setAttribute(ATTR_TITLE, "Kembalikan unit ke status Siaga");
+            actions.add(recallBtn);
+            return;
+        }
+        Button standbyBtn = new Button("Siagakan", e ->
+                runUnitMutation(() -> deploymentUseCase.markStandby(currentUser.getId(), unit.getId())));
+        standbyBtn.addThemeVariants(ButtonVariant.LUMO_SUCCESS, ButtonVariant.LUMO_SMALL);
+        standbyBtn.getElement().setAttribute(ATTR_TITLE, "Selesai perawatan, aktifkan status Siaga");
+        actions.add(standbyBtn);
+    }
+
+    private Button buildDeleteUnitButton(ResponseUnit unit) {
+        Button delBtn = new Button("Hapus", VaadinIcon.TRASH.create(), e -> confirmDeleteUnit(unit));
+        delBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
+        return delBtn;
+    }
+
+    private void confirmDeleteUnit(ResponseUnit unit) {
+        boolean deployed = unit.getStatus() == UnitStatus.DEPLOYED;
+        String msg = deployed
+                ? "Unit '" + unit.getUnitName() + "' sedang bertugas di lapangan. Tarik dari tugas lalu hapus permanen?"
+                : "Hapus permanen unit '" + unit.getUnitName() + "'?";
+        ViewStyles.confirmDelete(
+                "Hapus Unit Respon",
+                msg,
+                deployed ? "Tarik & Hapus" : "Hapus",
+                () -> runUnitMutation(() -> {
+                    if (deployed) {
+                        deploymentUseCase.forceDeleteUnit(currentUser.getId(), unit.getId());
+                    } else {
+                        deploymentUseCase.deleteUnit(currentUser.getId(), unit.getId());
+                    }
+                    ViewStyles.notifySuccess("Unit '" + unit.getUnitName() + "' dihapus.");
+                })
+        );
+    }
+
+    private void runUnitMutation(Runnable mutation) {
+        try {
+            mutation.run();
+            refreshData();
+        } catch (DomainException ex) {
+            ViewStyles.notifyError(ex.getMessage());
+        }
     }
 
     private void openUnitDialog(ResponseUnit existing) {
@@ -402,7 +413,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         typeBox.setReadOnly(isEdit);
         typeBox.setWidthFull();
 
-        TextField nameField = new TextField("Nama Unit");
+        TextField nameField = new TextField(LABEL_UNIT_NAME);
         nameField.setWidthFull();
         IntegerField capacityField = new IntegerField("Kapasitas Personel/Bantuan");
         capacityField.setMin(1);
@@ -475,7 +486,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
 
         HorizontalLayout chipRow = new HorizontalLayout();
         chipRow.setSpacing(true);
-        chipRow.getStyle().set("flex-wrap", "wrap");
+        chipRow.getStyle().set(STYLE_FLEX_WRAP, "wrap");
         for (String sample : List.of(
                 "Siapkan armada lengkap tim medis, SAR, dan konvoi logistik",
                 "Buatkan 3 unit SAR evakuasi air dan medis darurat kapasitas besar"
@@ -494,7 +505,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         GridStyles.apply(previewGrid);
         previewGrid.setSelectionMode(Grid.SelectionMode.MULTI);
         previewGrid.addComponentColumn(u -> ViewStyles.unitTypePill(u.getUnitType())).setHeader("Jenis").setAutoWidth(true);
-        previewGrid.addColumn(AiGeneratedUnit::getUnitName).setHeader("Nama Unit").setFlexGrow(1);
+        previewGrid.addColumn(AiGeneratedUnit::getUnitName).setHeader(LABEL_UNIT_NAME).setFlexGrow(1);
         previewGrid.addColumn(AiGeneratedUnit::getCapacity).setHeader("Kapasitas").setAutoWidth(true);
         previewGrid.addColumn(AiGeneratedUnit::getRationale).setHeader("Alasan Taktis").setFlexGrow(2);
         previewGrid.setVisible(false);
@@ -661,8 +672,8 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         List<AbstractDisasterIncident> incidents = crisisUseCase.listUserIncidents(
                 currentUser.getId(), IncidentStatusFilter.ALL, IncidentTypeFilter.ALL, SortOption.NEWEST_FIRST
         );
-        incidentTitleById = incidents.stream()
-                .collect(Collectors.toMap(AbstractDisasterIncident::getId, AbstractDisasterIncident::getTitle, (a, b) -> a));
+        incidentTitleById.clear();
+        incidents.forEach(inc -> incidentTitleById.putIfAbsent(inc.getId(), inc.getTitle()));
 
         List<ResponseUnit> allUnits = deploymentUseCase.listUserUnits(currentUser.getId());
         String query = searchField.getValue() == null ? "" : searchField.getValue().trim().toLowerCase(Locale.ROOT);
@@ -671,8 +682,8 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
 
         List<ResponseUnit> visible = allUnits.stream()
                 .filter(u -> query.isEmpty() || u.getUnitName().toLowerCase(Locale.ROOT).contains(query))
-                .filter(u -> "Semua".equals(selectedStatus) || u.getStatus().getLabel().equals(selectedStatus))
-                .filter(u -> "Semua".equals(selectedType) || u.getUnitType().getLabel().equals(selectedType))
+                .filter(u -> FILTER_ALL.equals(selectedStatus) || u.getStatus().getLabel().equals(selectedStatus))
+                .filter(u -> FILTER_ALL.equals(selectedType) || u.getUnitType().getLabel().equals(selectedType))
                 .toList();
 
         unitGrid.setItems(visible);
@@ -706,8 +717,8 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
             } else {
                 Button resetFilters = new Button("Tampilkan Semua", e -> {
                     searchField.clear();
-                    statusFilter.setValue("Semua");
-                    typeFilter.setValue("Semua");
+                    statusFilter.setValue(FILTER_ALL);
+                    typeFilter.setValue(FILTER_ALL);
                 });
                 emptyStateContainer.add(ViewStyles.emptyState(
                         "Tidak ada unit yang cocok",

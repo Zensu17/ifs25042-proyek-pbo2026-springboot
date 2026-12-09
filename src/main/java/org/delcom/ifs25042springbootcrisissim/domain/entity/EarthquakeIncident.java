@@ -2,28 +2,23 @@ package org.delcom.ifs25042springbootcrisissim.domain.entity;
 
 import org.delcom.ifs25042springbootcrisissim.domain.exception.ValidationException;
 
-import java.time.Instant;
-
 public class EarthquakeIncident extends AbstractDisasterIncident {
 
     private double magnitude;
     private double depthKm;
 
-    public EarthquakeIncident(String userId, String title, String description, String location,
-                              int affectedPeople, String coverImagePath,
+    public EarthquakeIncident(String userId, IncidentDetails details,
                               double magnitude, double depthKm) {
-        super(userId, title, description, location, affectedPeople, coverImagePath);
+        super(userId, details);
         validateEarthquakeParams(magnitude, depthKm);
         this.magnitude = magnitude;
         this.depthKm = depthKm;
         recalculateSeverity();
     }
 
-    public EarthquakeIncident(String id, String userId, String title, String description, String location,
-                              IncidentStatus status, int affectedPeople, double severityScore,
-                              String coverImagePath, Instant createdAt,
+    public EarthquakeIncident(IncidentSnapshot snapshot,
                               double magnitude, double depthKm) {
-        super(id, userId, title, description, location, status, affectedPeople, severityScore, coverImagePath, createdAt);
+        super(snapshot);
         validateEarthquakeParams(magnitude, depthKm);
         this.magnitude = magnitude;
         this.depthKm = depthKm;

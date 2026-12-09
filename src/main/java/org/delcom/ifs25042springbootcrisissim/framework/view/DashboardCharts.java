@@ -19,6 +19,8 @@ import java.util.Locale;
  */
 public class DashboardCharts extends Div {
 
+    private static final String BADGE_DEFAULT = "badge";
+
     private final Div riskFallback = new Div();
     private final Div fleetChips = new Div();
 
@@ -110,9 +112,7 @@ public class DashboardCharts extends Div {
             Div fill = new Div();
             fill.addClassName("crisis-severity-fill");
             double pct = Math.min(100.0, Math.max(0.0, incident.getSeverityScore() * 10.0));
-            String color = incident.getSeverityScore() >= 7.5
-                    ? "var(--crisis-danger)"
-                    : (incident.getSeverityScore() >= 4.0 ? "var(--crisis-warning)" : "var(--crisis-success)");
+            String color = severityFillColor(incident.getSeverityScore());
             fill.getStyle().set("width", pct + "%").set("background-color", color);
             track.add(fill);
 
@@ -131,10 +131,20 @@ public class DashboardCharts extends Div {
                 summaryChip("Siaga: " + standby, "badge success"),
                 summaryChip("Bertugas: " + deployed, "badge primary"),
                 summaryChip("Perawatan: " + maintenance, "badge contrast"),
-                summaryChip("Banjir: " + floodCount, "badge"),
-                summaryChip("Gempa: " + quakeCount, "badge"),
-                summaryChip("Karhutla: " + fireCount, "badge")
+                summaryChip("Banjir: " + floodCount, BADGE_DEFAULT),
+                summaryChip("Gempa: " + quakeCount, BADGE_DEFAULT),
+                summaryChip("Karhutla: " + fireCount, BADGE_DEFAULT)
         );
+    }
+
+    private static String severityFillColor(double score) {
+        if (score >= 7.5) {
+            return "var(--crisis-danger)";
+        }
+        if (score >= 4.0) {
+            return "var(--crisis-warning)";
+        }
+        return "var(--crisis-success)";
     }
 
     private Span summaryChip(String text, String themeName) {

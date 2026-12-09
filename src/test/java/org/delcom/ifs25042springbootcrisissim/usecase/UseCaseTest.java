@@ -12,6 +12,8 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiTacticalPlan;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.EarthquakeIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentDetails;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentHazardMetrics;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEvent;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEventType;
@@ -164,23 +166,24 @@ class UseCaseTest {
         User u1 = authUseCase.register("user1", "User 1", "pass1234");
         User u2 = authUseCase.register("user2", "User 2", "pass1234");
 
-        FloodIncident flood = crisisUseCase.reportFlood(u1.getId(), "Banjir", "D", "L", 100, "/f.png", 150, 10);
-        EarthquakeIncident quake = crisisUseCase.reportEarthquake(u1.getId(), "Gempa", "D", "L", 200, null, 6.2, 12);
-        WildfireIncident fire = crisisUseCase.reportWildfire(u1.getId(), "Api", "D", "L", 50, null, 30, 6);
+        FloodIncident flood = crisisUseCase.reportFlood(u1.getId(), new IncidentDetails("Banjir", "D", "L", 100, "/f.png"), 150, 10);
+        EarthquakeIncident quake = crisisUseCase.reportEarthquake(u1.getId(), new IncidentDetails("Gempa", "D", "L", 200, null), 6.2, 12);
+        WildfireIncident fire = crisisUseCase.reportWildfire(u1.getId(), new IncidentDetails("Api", "D", "L", 50, null), 30, 6);
 
-        crisisUseCase.updateFlood(u1.getId(), flood.getId(), "Banjir 2", "D2", "L2", 120, null, 180, 15);
-        crisisUseCase.updateFlood(u1.getId(), flood.getId(), "Banjir 3", "D3", "L3", 130, "/f2.png", 190, 16);
-        crisisUseCase.updateEarthquake(u1.getId(), quake.getId(), "Gempa 2", "D2", "L2", 210, "/q.png", 6.5, 10);
-        crisisUseCase.updateEarthquake(u1.getId(), quake.getId(), "Gempa 3", "D3", "L3", 210, null, 6.5, 10);
-        crisisUseCase.updateWildfire(u1.getId(), fire.getId(), "Api 2", "D2", "L2", 60, "/w.png", 35, 8);
-        crisisUseCase.updateWildfire(u1.getId(), fire.getId(), "Api 3", "D3", "L3", 60, null, 35, 8);
+        crisisUseCase.updateFlood(u1.getId(), flood.getId(), new IncidentDetails("Banjir 2", "D2", "L2", 120, null), 180, 15);
+        crisisUseCase.updateFlood(u1.getId(), flood.getId(), new IncidentDetails("Banjir 3", "D3", "L3", 130, "/f2.png"), 190, 16);
+        crisisUseCase.updateEarthquake(u1.getId(), quake.getId(), new IncidentDetails("Gempa 2", "D2", "L2", 210, "/q.png"), 6.5, 10);
+        crisisUseCase.updateEarthquake(u1.getId(), quake.getId(), new IncidentDetails("Gempa 3", "D3", "L3", 210, null), 6.5, 10);
+        crisisUseCase.updateWildfire(u1.getId(), fire.getId(), new IncidentDetails("Api 2", "D2", "L2", 60, "/w.png"), 35, 8);
+        crisisUseCase.updateWildfire(u1.getId(), fire.getId(), new IncidentDetails("Api 3", "D3", "L3", 60, null), 35, 8);
 
+        IncidentDetails invalidUpdate = new IncidentDetails("T", "D", "L", 1, null);
         assertThrows(ValidationException.class, () -> crisisUseCase.updateFlood(
-                u1.getId(), quake.getId(), "T", "D", "L", 1, null, 1, 1));
+                u1.getId(), quake.getId(), invalidUpdate, 1, 1));
         assertThrows(ValidationException.class, () -> crisisUseCase.updateEarthquake(
-                u1.getId(), flood.getId(), "T", "D", "L", 1, null, 5, 5));
+                u1.getId(), flood.getId(), invalidUpdate, 5, 5));
         assertThrows(ValidationException.class, () -> crisisUseCase.updateWildfire(
-                u1.getId(), flood.getId(), "T", "D", "L", 1, null, 5, 5));
+                u1.getId(), flood.getId(), invalidUpdate, 5, 5));
         assertThrows(ValidationException.class, () -> crisisUseCase.updateStatus(
                 u2.getId(), flood.getId(), IncidentStatus.ACTIVE));
         assertThrows(ValidationException.class, () -> crisisUseCase.updateStatus(
@@ -208,7 +211,7 @@ class UseCaseTest {
         assertEquals(quakeAffectedBefore, crisisUseCase.getIncidentById(quake.getId()).getAffectedPeople());
 
         // Also test advanceOneHour on earthquake WITHOUT logistics convoy so affectedPeople escalates
-        EarthquakeIncident quakeNoLog = crisisUseCase.reportEarthquake(u2.getId(), "Gempa U2", "D", "L", 100, null, 6.0, 10);
+        EarthquakeIncident quakeNoLog = crisisUseCase.reportEarthquake(u2.getId(), new IncidentDetails("Gempa U2", "D", "L", 100, null), 6.0, 10);
         // Deploy a non-logistics unit on quakeNoLog to cover the branch where deployedUnits is non-empty without LogisticsConvoy
         ResponseUnit medU2 = deploymentUseCase.createUnit(u2.getId(), UnitType.MEDICAL, "Med-U2", 1);
         deploymentUseCase.deployUnit(u2.getId(), medU2.getId(), quakeNoLog.getId());
@@ -225,7 +228,7 @@ class UseCaseTest {
         assertThrows(ValidationException.class, () -> crisisUseCase.advanceHours(u1.getId(), 0));
         assertThrows(ValidationException.class, () -> crisisUseCase.advanceHours(u1.getId(), 25));
 
-        FloodIncident multiFlood = crisisUseCase.reportFlood(u1.getId(), "Banjir Multi", "D", "L", 80, null, 120, 12);
+        FloodIncident multiFlood = crisisUseCase.reportFlood(u1.getId(), new IncidentDetails("Banjir Multi", "D", "L", 80, null), 120, 12);
         SimulationTickReport multiReport = crisisUseCase.advanceHours(u1.getId(), 3);
         assertEquals(3, multiReport.getHoursSimulated());
         assertEquals(1, multiReport.getIncidentsProcessed());
@@ -236,7 +239,7 @@ class UseCaseTest {
         // Verify cumulative multi-hour mitigation on Earthquake + SAR and Flood + SAR
         User multiUser = authUseCase.register("multiop", "Multi Op", "pass1234");
         EarthquakeIncident multiQuake = crisisUseCase.reportEarthquake(
-                multiUser.getId(), "Gempa Multi", "D", "L", 100, null, 6.0, 10.0);
+                multiUser.getId(), new IncidentDetails("Gempa Multi", "D", "L", 100, null), 6.0, 10.0);
         ResponseUnit multiSarQuake = deploymentUseCase.createUnit(multiUser.getId(), UnitType.SAR, "SAR-MultiQ", 10);
         deploymentUseCase.deployUnit(multiUser.getId(), multiSarQuake.getId(), multiQuake.getId());
         double quakeStart = multiQuake.getSeverityScore();
@@ -248,7 +251,7 @@ class UseCaseTest {
         assertTrue(quakeAfterThree < quakeAfterOne);
 
         FloodIncident mitigatedFlood = crisisUseCase.reportFlood(
-                multiUser.getId(), "Banjir Mitigasi", "D", "L", 80, null, 150.0, 20.0);
+                multiUser.getId(), new IncidentDetails("Banjir Mitigasi", "D", "L", 80, null), 150.0, 20.0);
         ResponseUnit multiSarFlood = deploymentUseCase.createUnit(multiUser.getId(), UnitType.SAR, "SAR-MultiF", 10);
         deploymentUseCase.deployUnit(multiUser.getId(), multiSarFlood.getId(), mitigatedFlood.getId());
         SimulationTickReport mitigatedReport = crisisUseCase.advanceHours(multiUser.getId(), 3);
@@ -286,7 +289,7 @@ class UseCaseTest {
         User owner = authUseCase.register("historyowner", "Operator Pemilik", "operator123");
         User other = authUseCase.register("historyother", "Operator Lain", "operator123");
         FloodIncident incident = crisisUseCase.reportFlood(
-                owner.getId(), "Banjir Riwayat", "Air naik", "Balige", 12, null, 120, 4);
+                owner.getId(), new IncidentDetails("Banjir Riwayat", "Air naik", "Balige", 12, null), 120, 4);
 
         ResponseUnit unit = deploymentUseCase.createUnit(owner.getId(), UnitType.SAR, "SAR Riwayat", 8);
         deploymentUseCase.deployUnit(owner.getId(), unit.getId(), incident.getId());
@@ -332,8 +335,8 @@ class UseCaseTest {
         deploymentUseCase.updateUnit(u1.getId(), med.getId(), "Med-1-Updated", 12);
         assertEquals("Med-1-Updated", unitRepository.findById(med.getId()).orElseThrow().getUnitName());
 
-        FloodIncident inc1 = crisisUseCase.reportFlood(u1.getId(), "B1", "D", "L", 10, null, 100, 5);
-        FloodIncident inc2 = crisisUseCase.reportFlood(u2.getId(), "B2", "D", "L", 10, null, 100, 5);
+        FloodIncident inc1 = crisisUseCase.reportFlood(u1.getId(), new IncidentDetails("B1", "D", "L", 10, null), 100, 5);
+        FloodIncident inc2 = crisisUseCase.reportFlood(u2.getId(), new IncidentDetails("B2", "D", "L", 10, null), 100, 5);
 
         assertThrows(EntityNotFoundException.class, () -> deploymentUseCase.deployUnit(u1.getId(), "missing", inc1.getId()));
         assertThrows(ValidationException.class, () -> deploymentUseCase.deployUnit(u2.getId(), med.getId(), inc1.getId()));
@@ -364,7 +367,7 @@ class UseCaseTest {
         assertThrows(ValidationException.class, () -> deploymentUseCase.listUnitsForAdmin(u2, u1.getId()));
 
         // Force delete, bulk delete, recall all, and delete all unit operations
-        FloodIncident openInc = crisisUseCase.reportFlood(u1.getId(), "Banjir Baru", "D", "L", 10, null, 100, 5);
+        FloodIncident openInc = crisisUseCase.reportFlood(u1.getId(), new IncidentDetails("Banjir Baru", "D", "L", 10, null), 100, 5);
         ResponseUnit forceStandby = deploymentUseCase.createUnit(u1.getId(), UnitType.MEDICAL, "Med-Force-Idle", 5);
         ResponseUnit forceBusy = deploymentUseCase.createUnit(u1.getId(), UnitType.SAR, "SAR-Force-Busy", 5);
         deploymentUseCase.deployUnit(u1.getId(), forceBusy.getId(), openInc.getId());
@@ -402,7 +405,8 @@ class UseCaseTest {
         assertThrows(ValidationException.class, () -> crisisAiUseCase.saveGeneratedIncidents(u1.getId(), null));
         assertThrows(ValidationException.class, () -> crisisAiUseCase.saveGeneratedIncidents(u1.getId(), List.of()));
         List<AiGeneratedIncident> tooMany = IntStream.range(0, 11)
-                .mapToObj(i -> new AiGeneratedIncident(IncidentType.FLOOD, "T" + i, "D", "L", 1, 10, 1, 1, 1, 0, 0))
+                .mapToObj(i -> new AiGeneratedIncident(IncidentType.FLOOD, "T" + i, "D", "L", 1,
+                        new IncidentHazardMetrics(10, 1, 1, 1, 0, 0)))
                 .toList();
         assertThrows(ValidationException.class, () -> crisisAiUseCase.saveGeneratedIncidents(u1.getId(), tooMany));
 
@@ -426,7 +430,7 @@ class UseCaseTest {
         assertTrue(deployed.stream().allMatch(u -> u.getStatus() == UnitStatus.DEPLOYED));
 
         // Verify filtering of invalid/duplicate recommendations from AI service
-        FloodIncident extraInc = crisisUseCase.reportFlood(u1.getId(), "Extra", "D", "L", 5, null, 50, 2);
+        FloodIncident extraInc = crisisUseCase.reportFlood(u1.getId(), new IncidentDetails("Extra", "D", "L", 5, null), 50, 2);
         ResponseUnit log = deploymentUseCase.createUnit(u1.getId(), UnitType.LOGISTICS, "Log-AI", 4);
         ICrisisAiService customAi = new ICrisisAiService() {
             @Override

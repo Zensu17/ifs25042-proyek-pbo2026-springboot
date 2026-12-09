@@ -197,14 +197,23 @@ public final class ViewStyles {
         Div fill = new Div();
         fill.addClassName("crisis-severity-fill");
         double pct = Math.min(100.0, Math.max(0.0, score * 10.0));
-        String color = score >= 7.5 ? "var(--crisis-danger)" : (score >= 4.0 ? "var(--crisis-warning)" : "var(--crisis-success)");
-        fill.getStyle().set("width", pct + "%").set("background-color", color);
+        fill.getStyle().set("width", pct + "%").set("background-color", severityColor(score));
         bar.add(fill);
 
         VerticalLayout cell = new VerticalLayout(badge, bar);
         cell.setPadding(false);
         cell.setSpacing(false);
         return cell;
+    }
+
+    private static String severityColor(double score) {
+        if (score >= 7.5) {
+            return "var(--crisis-danger)";
+        }
+        if (score >= 4.0) {
+            return "var(--crisis-warning)";
+        }
+        return "var(--crisis-success)";
     }
 
     public static void attachMetricClick(Div metricsBar, int cellIndex, String tooltip, Runnable onClick) {

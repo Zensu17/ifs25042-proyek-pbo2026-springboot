@@ -9,6 +9,8 @@ import org.delcom.ifs25042springbootcrisissim.adapter.repository.SchemaInitializ
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AbstractDisasterIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.EarthquakeIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentDetails;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentSnapshot;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEvent;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEventType;
@@ -16,7 +18,6 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatusFilter
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentTypeFilter;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.LogisticsConvoy;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.MedicalTeam;
-import org.delcom.ifs25042springbootcrisissim.domain.entity.ResponseUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.Role;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.SearchAndRescueUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.SortOption;
@@ -107,12 +108,18 @@ class JdbcRepositoryTest {
     void jdbcIncidentRepositoryJoinFilterSortUpdateAndDelete() {
         User user = userRepo.save(new User("user1", "User 1", "h", Role.USER));
 
-        FloodIncident flood = new FloodIncident("inc-1", user.getId(), "Banjir", "D", "Medan",
-                IncidentStatus.ACTIVE, 300, 8.5, "/c1.png", Instant.parse("2026-01-01T10:00:00Z"), 250.0, 20.0);
-        EarthquakeIncident quake = new EarthquakeIncident("inc-2", user.getId(), "Gempa", "D", "Toba",
-                IncidentStatus.CONTAINED, 150, 6.2, null, Instant.parse("2026-01-02T10:00:00Z"), 6.0, 20.0);
-        WildfireIncident fire = new WildfireIncident("inc-3", user.getId(), "Api", "D", "Riau",
-                IncidentStatus.RESOLVED, 50, 0.0, null, Instant.parse("2026-01-03T10:00:00Z"), 40.0, 10);
+        FloodIncident flood = new FloodIncident(
+                new IncidentSnapshot("inc-1", user.getId(), new IncidentDetails("Banjir", "D", "Medan", 300, "/c1.png"),
+                        IncidentStatus.ACTIVE, 8.5, Instant.parse("2026-01-01T10:00:00Z")),
+                250.0, 20.0);
+        EarthquakeIncident quake = new EarthquakeIncident(
+                new IncidentSnapshot("inc-2", user.getId(), new IncidentDetails("Gempa", "D", "Toba", 150, null),
+                        IncidentStatus.CONTAINED, 6.2, Instant.parse("2026-01-02T10:00:00Z")),
+                6.0, 20.0);
+        WildfireIncident fire = new WildfireIncident(
+                new IncidentSnapshot("inc-3", user.getId(), new IncidentDetails("Api", "D", "Riau", 50, null),
+                        IncidentStatus.RESOLVED, 0.0, Instant.parse("2026-01-03T10:00:00Z")),
+                40.0, 10);
 
         incidentRepo.saveAll(List.of(flood, quake, fire));
         assertEquals(3, incidentRepo.findAll().size());
@@ -130,7 +137,8 @@ class JdbcRepositoryTest {
         assertEquals(12, ((WildfireIncident) incidentRepo.findById("inc-3").orElseThrow()).getHotspotCount());
 
         // Verify anonymous/non-standard AbstractDisasterIncident branch in upsertIncident
-        AbstractDisasterIncident custom = new AbstractDisasterIncident(user.getId(), "Other", "D", "L", 1, null) {
+        AbstractDisasterIncident custom = new AbstractDisasterIncident(
+                user.getId(), new IncidentDetails("Other", "D", "L", 1, null)) {
             @Override
             public org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType getIncidentType() {
                 return org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType.FLOOD;
@@ -143,6 +151,7 @@ class JdbcRepositoryTest {
 
             @Override
             public void simulateHourlyProgression() {
+                // No-op: test stub only exercises upsertIncident branch.
             }
         };
         incidentRepo.save(custom);
@@ -170,7 +179,7 @@ class JdbcRepositoryTest {
         void jdbcIncidentEventRepositoryPersistsOrdersUpdatesAndCascades() {
         User user = userRepo.save(new User("history-user", "History User", "hash", Role.USER));
         FloodIncident incident = (FloodIncident) incidentRepo.save(
-            new FloodIncident(user.getId(), "Banjir", "D", "L", 20, null, 100, 4));
+            new FloodIncident(user.getId(), new IncidentDetails("Banjir", "D", "L", 20, null), 100, 4));
         Instant older = Instant.parse("2026-12-08T10:00:00Z");
         Instant newer = Instant.parse("2026-12-08T11:00:00Z");
         IncidentEvent first = incidentEventRepo.save(new IncidentEvent(
@@ -194,7 +203,7 @@ class JdbcRepositoryTest {
         assertTrue(incidentEventRepo.findById(first.getId()).isEmpty());
 
         FloodIncident secondIncident = (FloodIncident) incidentRepo.save(
-                new FloodIncident(user.getId(), "Banjir Dua", "D", "L", 10, null, 90, 2));
+                new FloodIncident(user.getId(), new IncidentDetails("Banjir Dua", "D", "L", 10, null), 90, 2));
         incidentEventRepo.save(new IncidentEvent(
                 "event-second", secondIncident.getId(), user.getId(), IncidentEventType.INCIDENT_CREATED,
                 "Insiden kedua", newer));
@@ -209,7 +218,7 @@ class JdbcRepositoryTest {
     void jdbcResponseUnitRepositoryCrudAndHelperErrorBranches() {
         User user = userRepo.save(new User("user2", "User 2", "h", Role.USER));
         FloodIncident flood = (FloodIncident) incidentRepo.save(
-                new FloodIncident(user.getId(), "Banjir", "D", "L", 10, null, 100, 10));
+                new FloodIncident(user.getId(), new IncidentDetails("Banjir", "D", "L", 10, null), 100, 10));
 
         MedicalTeam med = new MedicalTeam(user.getId(), "Med-1", 5);
         SearchAndRescueUnit sar = new SearchAndRescueUnit(user.getId(), "SAR-1", 6);

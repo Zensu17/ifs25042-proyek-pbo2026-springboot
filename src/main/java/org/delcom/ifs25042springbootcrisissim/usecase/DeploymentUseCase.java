@@ -24,6 +24,8 @@ import java.util.UUID;
 
 public class DeploymentUseCase {
 
+    private static final String UNIT_PREFIX = "Unit ";
+
     private final IResponseUnitRepository unitRepository;
     private final IIncidentRepository incidentRepository;
     private final IIncidentEventRepository eventRepository;
@@ -70,7 +72,7 @@ public class DeploymentUseCase {
         }
         unitRepository.deleteById(unitId);
         recordRecallIfAssigned(previousIncidentId, userId,
-                "Unit " + unit.getUnitName() + " ditarik dan dihapus dari armada.");
+                UNIT_PREFIX + unit.getUnitName() + " ditarik dan dihapus dari armada.");
     }
 
     public int deleteUnits(String userId, List<String> unitIds, boolean recallDeployed) {
@@ -96,7 +98,7 @@ public class DeploymentUseCase {
             }
             unitRepository.deleteById(unit.getId());
             recordRecallIfAssigned(previousIncidentId, userId,
-                    "Unit " + unit.getUnitName() + " ditarik dan dihapus dari armada.");
+                    UNIT_PREFIX + unit.getUnitName() + " ditarik dan dihapus dari armada.");
         }
         return units.size();
     }
@@ -113,7 +115,7 @@ public class DeploymentUseCase {
             unitRepository.saveAll(deployed);
             for (int i = 0; i < deployed.size(); i++) {
                 recordRecallIfAssigned(incidentIds.get(i), userId,
-                        "Unit " + deployed.get(i).getUnitName() + " ditarik ke status Siaga.");
+                        UNIT_PREFIX + deployed.get(i).getUnitName() + " ditarik ke status Siaga.");
             }
         }
         return deployed.size();
@@ -138,7 +140,7 @@ public class DeploymentUseCase {
         }
         ResponseUnit saved = unitRepository.save(unit);
         recordEvent(incident.getId(), userId, IncidentEventType.UNIT_ASSIGNED,
-                "Unit " + saved.getUnitName() + " (" + saved.getUnitType().getLabel()
+                UNIT_PREFIX + saved.getUnitName() + " (" + saved.getUnitType().getLabel()
                         + ") ditugaskan ke " + incident.getTitle() + ".");
         if (activated) {
             recordEvent(incident.getId(), userId, IncidentEventType.STATUS_CHANGED,
@@ -153,7 +155,7 @@ public class DeploymentUseCase {
         unit.recall();
         ResponseUnit saved = unitRepository.save(unit);
         recordRecallIfAssigned(previousIncidentId, userId,
-                "Unit " + saved.getUnitName() + " ditarik kembali ke status Siaga.");
+                UNIT_PREFIX + saved.getUnitName() + " ditarik kembali ke status Siaga.");
         return saved;
     }
 

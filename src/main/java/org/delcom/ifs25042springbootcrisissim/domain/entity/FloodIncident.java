@@ -2,28 +2,23 @@ package org.delcom.ifs25042springbootcrisissim.domain.entity;
 
 import org.delcom.ifs25042springbootcrisissim.domain.exception.ValidationException;
 
-import java.time.Instant;
-
 public class FloodIncident extends AbstractDisasterIncident {
 
     private double waterLevelCm;
     private double floodedAreaSqKm;
 
-    public FloodIncident(String userId, String title, String description, String location,
-                         int affectedPeople, String coverImagePath,
+    public FloodIncident(String userId, IncidentDetails details,
                          double waterLevelCm, double floodedAreaSqKm) {
-        super(userId, title, description, location, affectedPeople, coverImagePath);
+        super(userId, details);
         validateFloodParams(waterLevelCm, floodedAreaSqKm);
         this.waterLevelCm = waterLevelCm;
         this.floodedAreaSqKm = floodedAreaSqKm;
         recalculateSeverity();
     }
 
-    public FloodIncident(String id, String userId, String title, String description, String location,
-                         IncidentStatus status, int affectedPeople, double severityScore,
-                         String coverImagePath, Instant createdAt,
+    public FloodIncident(IncidentSnapshot snapshot,
                          double waterLevelCm, double floodedAreaSqKm) {
-        super(id, userId, title, description, location, status, affectedPeople, severityScore, coverImagePath, createdAt);
+        super(snapshot);
         validateFloodParams(waterLevelCm, floodedAreaSqKm);
         this.waterLevelCm = waterLevelCm;
         this.floodedAreaSqKm = floodedAreaSqKm;

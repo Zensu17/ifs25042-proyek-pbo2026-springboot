@@ -20,8 +20,7 @@ public class AiGeneratedIncident {
     private final int hotspotCount;
 
     public AiGeneratedIncident(IncidentType incidentType, String title, String description, String location,
-                               int affectedPeople, double waterLevelCm, double floodedAreaSqKm,
-                               double magnitude, double depthKm, double windSpeedKmh, int hotspotCount) {
+                               int affectedPeople, IncidentHazardMetrics metrics) {
         if (incidentType == null) {
             throw new ValidationException("Tipe insiden AI wajib diisi.");
         }
@@ -39,22 +38,20 @@ public class AiGeneratedIncident {
         this.description = description.trim();
         this.location = location.trim();
         this.affectedPeople = Math.max(0, affectedPeople);
-        this.waterLevelCm = Math.max(0.0, waterLevelCm);
-        this.floodedAreaSqKm = Math.max(0.0, floodedAreaSqKm);
-        this.magnitude = Math.min(10.0, Math.max(1.0, magnitude));
-        this.depthKm = Math.max(1.0, depthKm);
-        this.windSpeedKmh = Math.max(0.0, windSpeedKmh);
-        this.hotspotCount = Math.max(0, hotspotCount);
+        this.waterLevelCm = Math.max(0.0, metrics.waterLevelCm());
+        this.floodedAreaSqKm = Math.max(0.0, metrics.floodedAreaSqKm());
+        this.magnitude = Math.min(10.0, Math.max(1.0, metrics.magnitude()));
+        this.depthKm = Math.max(1.0, metrics.depthKm());
+        this.windSpeedKmh = Math.max(0.0, metrics.windSpeedKmh());
+        this.hotspotCount = Math.max(0, metrics.hotspotCount());
     }
 
     public AbstractDisasterIncident toDomainIncident(String userId) {
+        IncidentDetails details = new IncidentDetails(title, description, location, affectedPeople, null);
         return switch (incidentType) {
-            case FLOOD -> new FloodIncident(userId, title, description, location, affectedPeople,
-                    null, waterLevelCm, floodedAreaSqKm);
-            case EARTHQUAKE -> new EarthquakeIncident(userId, title, description, location, affectedPeople,
-                    null, magnitude, depthKm);
-            case WILDFIRE -> new WildfireIncident(userId, title, description, location, affectedPeople,
-                    null, windSpeedKmh, hotspotCount);
+            case FLOOD -> new FloodIncident(userId, details, waterLevelCm, floodedAreaSqKm);
+            case EARTHQUAKE -> new EarthquakeIncident(userId, details, magnitude, depthKm);
+            case WILDFIRE -> new WildfireIncident(userId, details, windSpeedKmh, hotspotCount);
         };
     }
 

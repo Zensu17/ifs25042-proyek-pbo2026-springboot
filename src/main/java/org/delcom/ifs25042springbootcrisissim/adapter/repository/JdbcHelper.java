@@ -50,19 +50,23 @@ public class JdbcHelper {
 
     public <T> T inTransaction(SqlWork<T> work) {
         try (Connection conn = connectionSupplier.get()) {
-            conn.setAutoCommit(false);
-            try {
-                T result = work.execute(conn);
-                conn.commit();
-                return result;
-            } catch (SQLException | RuntimeException ex) {
-                conn.rollback();
-                throw ex;
-            } finally {
-                conn.setAutoCommit(true);
-            }
+            return executeInTransaction(conn, work);
         } catch (SQLException ex) {
             throw new DomainException("Kesalahan transaksi database: " + ex.getMessage(), ex);
+        }
+    }
+
+    private static <T> T executeInTransaction(Connection conn, SqlWork<T> work) throws SQLException {
+        conn.setAutoCommit(false);
+        try {
+            T result = work.execute(conn);
+            conn.commit();
+            return result;
+        } catch (SQLException | RuntimeException ex) {
+            conn.rollback();
+            throw ex;
+        } finally {
+            conn.setAutoCommit(true);
         }
     }
 

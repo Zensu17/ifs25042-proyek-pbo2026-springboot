@@ -35,6 +35,8 @@ import java.util.Locale;
 @PageTitle("Pantau Insiden Pengguna | CrisisSim")
 public class UserIncidentsView extends VerticalLayout implements BeforeEnterObserver {
 
+    private static final String LABEL_STATUS = "Status";
+
     private final UserUseCase userUseCase;
     private final CrisisUseCase crisisUseCase;
     private final DeploymentUseCase deploymentUseCase;
@@ -45,7 +47,7 @@ public class UserIncidentsView extends VerticalLayout implements BeforeEnterObse
 
     private final Div headerSlot = new Div();
     private final Div metricsBar = new Div();
-    private final ComboBox<IncidentStatusFilter> statusFilter = new ComboBox<>("Status");
+    private final ComboBox<IncidentStatusFilter> statusFilter = new ComboBox<>(LABEL_STATUS);
     private final ComboBox<IncidentTypeFilter> typeFilter = new ComboBox<>("Jenis");
     private final ComboBox<SortOption> sortSelect = new ComboBox<>("Urutkan");
     private final Grid<AbstractDisasterIncident> incidentGrid = new Grid<>();
@@ -123,7 +125,7 @@ public class UserIncidentsView extends VerticalLayout implements BeforeEnterObse
         incidentGrid.addComponentColumn(i -> ViewStyles.badge(
                 i.getStatus().getLabel(),
                 presenter.incidentStatusBadgeTheme(i.getStatus())
-        )).setHeader("Status").setAutoWidth(true);
+        )).setHeader(LABEL_STATUS).setAutoWidth(true);
         incidentGrid.addComponentColumn(incident -> {
             Button historyBtn = new Button("Riwayat", VaadinIcon.CLOCK.create(), e ->
                     IncidentHistoryDialog.openReadOnly(
@@ -144,7 +146,7 @@ public class UserIncidentsView extends VerticalLayout implements BeforeEnterObse
         unitGrid.addComponentColumn(u -> ViewStyles.badge(
                 u.getStatus().getLabel(),
                 presenter.unitStatusBadgeTheme(u.getStatus())
-        )).setHeader("Status").setAutoWidth(true);
+        )).setHeader(LABEL_STATUS).setAutoWidth(true);
     }
 
     @Override

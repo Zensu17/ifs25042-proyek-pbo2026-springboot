@@ -19,36 +19,39 @@ public abstract class AbstractDisasterIncident {
     private String coverImagePath;
     private final Instant createdAt;
 
-    protected AbstractDisasterIncident(String userId, String title, String description, String location,
-                                       int affectedPeople, String coverImagePath) {
-        this(UUID.randomUUID().toString(), userId, title, description, location,
-                IncidentStatus.REPORTED, affectedPeople, 0.0, coverImagePath, Instant.now());
+    protected AbstractDisasterIncident(String userId, IncidentDetails details) {
+        this(new IncidentSnapshot(
+                UUID.randomUUID().toString(), userId, details,
+                IncidentStatus.REPORTED, 0.0, Instant.now()
+        ));
     }
 
-    protected AbstractDisasterIncident(String id, String userId, String title, String description, String location,
-                                       IncidentStatus status, int affectedPeople, double severityScore,
-                                       String coverImagePath, Instant createdAt) {
-        validateText(id, "ID insiden");
-        validateText(userId, "ID user");
-        validateText(title, "Judul insiden");
-        validateText(description, "Deskripsi insiden");
-        validateText(location, "Lokasi insiden");
-        if (status == null) {
+    protected AbstractDisasterIncident(IncidentSnapshot snapshot) {
+        String rawId = snapshot.id();
+        String rawUserId = snapshot.userId();
+        IncidentDetails details = snapshot.details();
+        IncidentStatus initialStatus = snapshot.status();
+        validateText(rawId, "ID insiden");
+        validateText(rawUserId, "ID user");
+        validateText(details.title(), "Judul insiden");
+        validateText(details.description(), "Deskripsi insiden");
+        validateText(details.location(), "Lokasi insiden");
+        if (initialStatus == null) {
             throw new ValidationException("Status insiden wajib diisi.");
         }
-        if (affectedPeople < 0) {
+        if (details.affectedPeople() < 0) {
             throw new ValidationException("Jumlah terdampak tidak boleh negatif.");
         }
-        this.id = id.trim();
-        this.userId = userId.trim();
-        this.title = title.trim();
-        this.description = description.trim();
-        this.location = location.trim();
-        this.status = status;
-        this.affectedPeople = affectedPeople;
-        this.severityScore = clampSeverity(severityScore);
-        this.coverImagePath = coverImagePath;
-        this.createdAt = Objects.requireNonNullElseGet(createdAt, Instant::now);
+        this.id = rawId.trim();
+        this.userId = rawUserId.trim();
+        this.title = details.title().trim();
+        this.description = details.description().trim();
+        this.location = details.location().trim();
+        this.status = initialStatus;
+        this.affectedPeople = details.affectedPeople();
+        this.severityScore = clampSeverity(snapshot.severityScore());
+        this.coverImagePath = details.coverImagePath();
+        this.createdAt = Objects.requireNonNullElseGet(snapshot.createdAt(), Instant::now);
     }
 
     public abstract IncidentType getIncidentType();

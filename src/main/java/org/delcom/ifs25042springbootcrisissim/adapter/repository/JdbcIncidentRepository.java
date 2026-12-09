@@ -3,6 +3,8 @@ package org.delcom.ifs25042springbootcrisissim.adapter.repository;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AbstractDisasterIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.EarthquakeIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentDetails;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentSnapshot;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatusFilter;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType;
@@ -14,7 +16,6 @@ import org.delcom.ifs25042springbootcrisissim.domain.repository.IIncidentReposit
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -167,30 +168,32 @@ public class JdbcIncidentRepository implements IIncidentRepository {
     }
 
     private static AbstractDisasterIncident mapRow(ResultSet rs) throws SQLException {
-        String id = rs.getString("id");
-        String userId = rs.getString("user_id");
-        String title = rs.getString("title");
-        String description = rs.getString("description");
-        String location = rs.getString("location");
+        IncidentDetails details = new IncidentDetails(
+                rs.getString("title"),
+                rs.getString("description"),
+                rs.getString("location"),
+                rs.getInt("affected_people"),
+                rs.getString("cover_image_path")
+        );
+        IncidentSnapshot snapshot = new IncidentSnapshot(
+                rs.getString("id"),
+                rs.getString("user_id"),
+                details,
+                IncidentStatus.valueOf(rs.getString("status")),
+                rs.getDouble("severity_score"),
+                rs.getTimestamp("created_at").toInstant()
+        );
         IncidentType type = IncidentType.valueOf(rs.getString("incident_type"));
-        IncidentStatus status = IncidentStatus.valueOf(rs.getString("status"));
-        int affectedPeople = rs.getInt("affected_people");
-        double severityScore = rs.getDouble("severity_score");
-        String coverImagePath = rs.getString("cover_image_path");
-        Instant createdAt = rs.getTimestamp("created_at").toInstant();
 
         return switch (type) {
             case FLOOD -> new FloodIncident(
-                    id, userId, title, description, location, status, affectedPeople, severityScore,
-                    coverImagePath, createdAt, rs.getDouble("water_level_cm"), rs.getDouble("flooded_area_sqkm")
+                    snapshot, rs.getDouble("water_level_cm"), rs.getDouble("flooded_area_sqkm")
             );
             case EARTHQUAKE -> new EarthquakeIncident(
-                    id, userId, title, description, location, status, affectedPeople, severityScore,
-                    coverImagePath, createdAt, rs.getDouble("magnitude"), rs.getDouble("depth_km")
+                    snapshot, rs.getDouble("magnitude"), rs.getDouble("depth_km")
             );
             case WILDFIRE -> new WildfireIncident(
-                    id, userId, title, description, location, status, affectedPeople, severityScore,
-                    coverImagePath, createdAt, rs.getDouble("wind_speed_kmh"), rs.getInt("hotspot_count")
+                    snapshot, rs.getDouble("wind_speed_kmh"), rs.getInt("hotspot_count")
             );
         };
     }

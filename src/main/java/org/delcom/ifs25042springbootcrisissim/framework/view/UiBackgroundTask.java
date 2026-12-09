@@ -16,22 +16,20 @@ final class UiBackgroundTask {
     static <T> void submit(UI ui, Supplier<T> work, Consumer<T> onSuccess,
                            Consumer<Throwable> onFailure, Runnable onFinished) {
         CompletableFuture.supplyAsync(work, ForkJoinPool.commonPool())
-                .whenComplete((result, failure) -> {
-                    ui.access(() -> {
-                        if (!ui.isAttached()) {
-                            return;
+                .whenComplete((result, failure) -> ui.access(() -> {
+                    if (!ui.isAttached()) {
+                        return;
+                    }
+                    try {
+                        if (failure == null) {
+                            onSuccess.accept(result);
+                        } else {
+                            onFailure.accept(unwrap(failure));
                         }
-                        try {
-                            if (failure == null) {
-                                onSuccess.accept(result);
-                            } else {
-                                onFailure.accept(unwrap(failure));
-                            }
-                        } finally {
-                            onFinished.run();
-                        }
-                    });
-                });
+                    } finally {
+                        onFinished.run();
+                    }
+                }));
     }
 
     private static Throwable unwrap(Throwable failure) {

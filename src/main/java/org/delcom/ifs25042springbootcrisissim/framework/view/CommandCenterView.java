@@ -40,12 +40,12 @@ import org.delcom.ifs25042springbootcrisissim.adapter.presenter.CrisisPresenter;
 import org.delcom.ifs25042springbootcrisissim.adapter.presenter.CrisisReportExporter;
 import org.delcom.ifs25042springbootcrisissim.adapter.storage.FileStorage;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AbstractDisasterIncident;
-import org.delcom.ifs25042springbootcrisissim.domain.entity.AiCrisisScenario;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiTacticalPlan;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.EarthquakeIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentDetails;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatusFilter;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType;
@@ -82,6 +82,45 @@ import java.util.stream.Collectors;
 public class CommandCenterView extends VerticalLayout implements BeforeEnterObserver {
 
     private static final String INCIDENT_PHOTO_ALT_PREFIX = "Foto insiden ";
+    private static final String LABEL_CREATE_INCIDENT = "Buat Insiden";
+    private static final String STYLE_FLEX_WRAP = "flex-wrap";
+    private static final String CLASS_IS_ACTIVE = "is-active";
+    private static final String STYLE_COLOR = "color";
+    private static final String COLOR_MUTED = "var(--crisis-muted)";
+    private static final String STYLE_FONT_SIZE = "font-size";
+    private static final String STYLE_FONT_WEIGHT = "font-weight";
+    private static final String LABEL_DELETE_INCIDENT = "Hapus Insiden";
+    private static final String CONFIRM_DELETE_PREFIX = "Hapus insiden '";
+    private static final String LABEL_DELETE = "Hapus";
+    private static final String INCIDENT_MSG_PREFIX = "Insiden '";
+    private static final String LABEL_OPEN_UNITS = "Buka Unit Respon";
+    private static final String FORMULA_PREFIX = "Rumus: ";
+    private static final String LABEL_CLOSE = "Tutup";
+    private static final String STYLE_MARGIN = "margin";
+    private static final String CLASS_FORMULA_TEXT = "crisis-formula-text";
+    private static final String FONT_SIZE_HINT = "0.86rem";
+    private static final String ATTR_TITLE = "title";
+    private static final String CSS_WRAP = "wrap";
+    private static final String BADGE_PRIMARY = "badge primary";
+
+    private record CommonIncidentInputs(
+            ComboBox<IncidentType> typeField,
+            TextField titleField,
+            TextField locationField,
+            TextArea descField,
+            IntegerField affectedField
+    ) {
+    }
+
+    private record HazardParamInputs(
+            NumberField waterLevelField,
+            NumberField floodedAreaField,
+            NumberField magnitudeField,
+            NumberField depthField,
+            NumberField windField,
+            IntegerField hotspotField
+    ) {
+    }
 
     private enum QuickFilter {
         ALL("Semua"),
@@ -162,7 +201,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         Main container = new Main();
         container.addClassName("crisis-page-container");
 
-        Button createBtn = new Button("Buat Insiden", VaadinIcon.PLUS.create(), e -> openIncidentDialog(null));
+        Button createBtn = new Button(LABEL_CREATE_INCIDENT, VaadinIcon.PLUS.create(), e -> openIncidentDialog(null));
         createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
         Button aiBtn = new Button("Asisten AI", VaadinIcon.CLIPBOARD_TEXT.create(), e -> openUnifiedAiDialog());
@@ -196,7 +235,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         filterBar.addClassName("crisis-filter-bar");
         filterBar.setAlignItems(Alignment.END);
         filterBar.expand(searchField);
-        filterBar.getStyle().set("flex-wrap", "wrap");
+        filterBar.getStyle().set(STYLE_FLEX_WRAP, CSS_WRAP);
 
         incidentCardsContainer.addClassName("crisis-incident-cards");
         configureGrid();
@@ -249,9 +288,9 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
     private void syncQuickChipStates() {
         quickFilterButtons.forEach((filter, btn) -> {
-            btn.removeClassName("is-active");
+            btn.removeClassName(CLASS_IS_ACTIVE);
             if (filter == activeQuickFilter) {
-                btn.addClassName("is-active");
+                btn.addClassName(CLASS_IS_ACTIVE);
             }
         });
     }
@@ -265,15 +304,15 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     private void syncViewToggleStates() {
         cardToggleBtn.removeThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_TERTIARY);
         tableToggleBtn.removeThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_TERTIARY);
-        cardToggleBtn.removeClassName("is-active");
-        tableToggleBtn.removeClassName("is-active");
+        cardToggleBtn.removeClassName(CLASS_IS_ACTIVE);
+        tableToggleBtn.removeClassName(CLASS_IS_ACTIVE);
         if (cardViewMode) {
             cardToggleBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            cardToggleBtn.addClassName("is-active");
+            cardToggleBtn.addClassName(CLASS_IS_ACTIVE);
             tableToggleBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         } else {
             tableToggleBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            tableToggleBtn.addClassName("is-active");
+            tableToggleBtn.addClassName(CLASS_IS_ACTIVE);
             cardToggleBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
         }
     }
@@ -326,7 +365,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     }
 
     private void configureBulkBar() {
-        selectionStatusLabel.getStyle().set("font-size", "0.84rem").set("color", "var(--crisis-muted)");
+        selectionStatusLabel.getStyle().set(STYLE_FONT_SIZE, "0.84rem").set(STYLE_COLOR, COLOR_MUTED);
 
         bulkDeleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_SMALL);
         bulkDeleteBtn.setEnabled(false);
@@ -381,116 +420,136 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         incidentGrid.setSelectionMode(Grid.SelectionMode.MULTI);
         incidentGrid.addSelectionListener(e -> updateSelectionBar());
 
-        incidentGrid.addComponentColumn(incident -> {
-            if (incident.getCoverImagePath() == null || incident.getCoverImagePath().isBlank()) {
-                Span placeholder = new Span("-");
-                placeholder.getStyle().set("color", "var(--crisis-muted)");
-                return placeholder;
-            }
-            Image thumb = new Image(incident.getCoverImagePath(), INCIDENT_PHOTO_ALT_PREFIX + incident.getTitle());
-            thumb.addClassName("crisis-cover-thumb");
-            thumb.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
-            return thumb;
-        }).setHeader("Foto").setAutoWidth(true).setFlexGrow(0);
-
-        incidentGrid.addComponentColumn(incident -> {
-            VerticalLayout box = new VerticalLayout();
-            box.setPadding(false);
-            box.setSpacing(false);
-            box.getStyle().set("gap", "4px");
-            Span title = new Span(incident.getTitle());
-            title.getStyle().set("font-weight", "600").set("color", "var(--crisis-ink)");
-            HorizontalLayout sub = new HorizontalLayout(
-                    ViewStyles.incidentTypePill(incident.getIncidentType()),
-                    new Span(incident.getLocation())
-            );
-            sub.setPadding(false);
-            sub.setAlignItems(Alignment.CENTER);
-            sub.getStyle().set("font-size", "0.82rem").set("color", "var(--crisis-muted)").set("flex-wrap", "wrap");
-            box.add(title, sub);
-            return box;
-        }).setHeader("Insiden").setFlexGrow(2);
-
-        incidentGrid.addComponentColumn(incident -> {
-            VerticalLayout box = new VerticalLayout();
-            box.setPadding(false);
-            box.setSpacing(false);
-            Span params = new Span(presenter.incidentParametersSummary(incident));
-            params.getStyle().set("font-size", "0.85rem");
-            Span people = new Span(incident.getAffectedPeople() + " warga terdampak");
-            people.getStyle().set("font-size", "0.8rem").set("color", "var(--crisis-muted)");
-            box.add(params, people);
-            return box;
-        }).setHeader("Detail & Korban").setFlexGrow(1);
-
+        incidentGrid.addComponentColumn(this::buildPhotoCell).setHeader("Foto").setAutoWidth(true).setFlexGrow(0);
+        incidentGrid.addComponentColumn(this::buildIncidentTitleCell).setHeader("Insiden").setFlexGrow(2);
+        incidentGrid.addComponentColumn(this::buildDetailsCell).setHeader("Detail & Korban").setFlexGrow(1);
         incidentGrid.addComponentColumn(i -> ViewStyles.severityCell(
                 i.getSeverityScore(),
                 presenter.severityLabel(i.getSeverityScore()),
                 presenter.severityBadgeTheme(i.getSeverityScore())
         )).setHeader("Bahaya").setAutoWidth(true);
+        incidentGrid.addComponentColumn(this::buildStatusCell).setHeader("Status & Unit").setAutoWidth(true);
+        incidentGrid.addComponentColumn(this::buildGridActionsCell).setHeader("Aksi").setAutoWidth(true);
+    }
 
-        incidentGrid.addComponentColumn(incident -> {
-            VerticalLayout box = new VerticalLayout();
-            box.setPadding(false);
-            box.setSpacing(false);
-            box.getStyle().set("gap", "4px");
-            Span status = ViewStyles.badge(
-                    incident.getStatus().getLabel(),
-                    presenter.incidentStatusBadgeTheme(incident.getStatus())
-            );
-            int unitCount = unitsByIncident.getOrDefault(incident.getId(), List.of()).size();
-            Span unitText = new Span(unitCount == 0 ? "Belum ada unit" : unitCount + " unit bertugas");
-            unitText.getStyle().set("font-size", "0.78rem")
-                    .set("color", unitCount == 0 && incident.isOpen() ? "var(--crisis-danger)" : "var(--crisis-muted)");
-            box.add(status, unitText);
-            return box;
-        }).setHeader("Status & Unit").setAutoWidth(true);
+    private com.vaadin.flow.component.Component buildPhotoCell(AbstractDisasterIncident incident) {
+        if (incident.getCoverImagePath() == null || incident.getCoverImagePath().isBlank()) {
+            Span placeholder = new Span("-");
+            placeholder.getStyle().set(STYLE_COLOR, COLOR_MUTED);
+            return placeholder;
+        }
+        return buildCoverThumb(incident);
+    }
 
-        incidentGrid.addComponentColumn(incident -> {
-            boolean needsUnit = incident.isOpen() && unitsByIncident.getOrDefault(incident.getId(), List.of()).isEmpty();
-            Button primaryBtn = new Button(needsUnit ? "Tugaskan" : "Kelola", e -> openManageIncidentDialog(incident));
-            if (needsUnit) {
-                primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
-            } else {
-                primaryBtn.addThemeVariants(ButtonVariant.LUMO_SMALL);
-            }
+    private Image buildCoverThumb(AbstractDisasterIncident incident) {
+        Image thumb = new Image(incident.getCoverImagePath(), INCIDENT_PHOTO_ALT_PREFIX + incident.getTitle());
+        thumb.addClassName("crisis-cover-thumb");
+        thumb.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
+        return thumb;
+    }
 
-            Button historyBtn = new Button("Riwayat", VaadinIcon.CLOCK.create(), e ->
-                    IncidentHistoryDialog.openEditable(
-                            incident,
-                            () -> crisisUseCase.listIncidentEvents(currentUser.getId(), incident.getId()),
-                            note -> crisisUseCase.addIncidentNote(currentUser.getId(), incident.getId(), note),
-                            this::resolveActorName
-                    )
-            );
-            historyBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+    private VerticalLayout buildIncidentTitleCell(AbstractDisasterIncident incident) {
+        VerticalLayout box = new VerticalLayout();
+        box.setPadding(false);
+        box.setSpacing(false);
+        box.getStyle().set("gap", "4px");
+        Span title = new Span(incident.getTitle());
+        title.getStyle().set(STYLE_FONT_WEIGHT, "600").set(STYLE_COLOR, "var(--crisis-ink)");
+        HorizontalLayout sub = new HorizontalLayout(
+                ViewStyles.incidentTypePill(incident.getIncidentType()),
+                new Span(incident.getLocation())
+        );
+        sub.setPadding(false);
+        sub.setAlignItems(Alignment.CENTER);
+        sub.getStyle().set(STYLE_FONT_SIZE, "0.82rem").set(STYLE_COLOR, COLOR_MUTED).set(STYLE_FLEX_WRAP, CSS_WRAP);
+        box.add(title, sub);
+        return box;
+    }
 
-            Button deleteBtn = new Button(VaadinIcon.TRASH.create(), e ->
-                    ViewStyles.confirmDelete(
-                            "Hapus Insiden",
-                            "Hapus insiden '" + incident.getTitle() + "'? Unit yang bertugas pada insiden ini akan ditarik ke Siaga.",
-                            "Hapus",
-                            () -> {
-                                try {
-                                    crisisUseCase.deleteIncident(currentUser.getId(), incident.getId());
-                                    deleteCoverQuietly(incident.getCoverImagePath());
-                                    refreshData();
-                                    ViewStyles.notifySuccess("Insiden '" + incident.getTitle() + "' dihapus.");
-                                } catch (DomainException ex) {
-                                    ViewStyles.notifyError(ex.getMessage());
-                                }
-                            }
-                    )
-            );
-            deleteBtn.getElement().setAttribute("title", "Hapus insiden");
-            deleteBtn.getElement().setAttribute("aria-label", "Hapus insiden " + incident.getTitle());
-            deleteBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+    private VerticalLayout buildDetailsCell(AbstractDisasterIncident incident) {
+        VerticalLayout box = new VerticalLayout();
+        box.setPadding(false);
+        box.setSpacing(false);
+        Span params = new Span(presenter.incidentParametersSummary(incident));
+        params.getStyle().set(STYLE_FONT_SIZE, "0.85rem");
+        Span people = new Span(incident.getAffectedPeople() + " warga terdampak");
+        people.getStyle().set(STYLE_FONT_SIZE, "0.8rem").set(STYLE_COLOR, COLOR_MUTED);
+        box.add(params, people);
+        return box;
+    }
 
-            HorizontalLayout row = new HorizontalLayout(primaryBtn, historyBtn, deleteBtn);
-            row.addClassName("crisis-row-actions");
-            row.setSpacing(false);
-            return row;
-        }).setHeader("Aksi").setAutoWidth(true);
+    private VerticalLayout buildStatusCell(AbstractDisasterIncident incident) {
+        VerticalLayout box = new VerticalLayout();
+        box.setPadding(false);
+        box.setSpacing(false);
+        box.getStyle().set("gap", "4px");
+        Span status = ViewStyles.badge(
+                incident.getStatus().getLabel(),
+                presenter.incidentStatusBadgeTheme(incident.getStatus())
+        );
+        int unitCount = unitsByIncident.getOrDefault(incident.getId(), List.of()).size();
+        Span unitText = new Span(unitCount == 0 ? "Belum ada unit" : unitCount + " unit bertugas");
+        unitText.getStyle().set(STYLE_FONT_SIZE, "0.78rem")
+                .set(STYLE_COLOR, unitCount == 0 && incident.isOpen() ? "var(--crisis-danger)" : COLOR_MUTED);
+        box.add(status, unitText);
+        return box;
+    }
+
+    private HorizontalLayout buildGridActionsCell(AbstractDisasterIncident incident) {
+        boolean needsUnit = incident.isOpen() && unitsByIncident.getOrDefault(incident.getId(), List.of()).isEmpty();
+        Button primaryBtn = new Button(needsUnit ? "Tugaskan" : "Kelola", e -> openManageIncidentDialog(incident));
+        if (needsUnit) {
+            primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL);
+        } else {
+            primaryBtn.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        }
+        HorizontalLayout row = new HorizontalLayout(
+                primaryBtn,
+                buildHistoryButton(incident),
+                buildDeleteIconButton(incident)
+        );
+        row.addClassName("crisis-row-actions");
+        row.setSpacing(false);
+        return row;
+    }
+
+    private Button buildHistoryButton(AbstractDisasterIncident incident) {
+        Button historyBtn = new Button("Riwayat", VaadinIcon.CLOCK.create(), e ->
+                IncidentHistoryDialog.openEditable(
+                        incident,
+                        () -> crisisUseCase.listIncidentEvents(currentUser.getId(), incident.getId()),
+                        note -> crisisUseCase.addIncidentNote(currentUser.getId(), incident.getId(), note),
+                        this::resolveActorName
+                )
+        );
+        historyBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        return historyBtn;
+    }
+
+    private Button buildDeleteIconButton(AbstractDisasterIncident incident) {
+        Button deleteBtn = new Button(VaadinIcon.TRASH.create(), e ->
+                ViewStyles.confirmDelete(
+                        LABEL_DELETE_INCIDENT,
+                        CONFIRM_DELETE_PREFIX + incident.getTitle() + "'? Unit yang bertugas pada insiden ini akan ditarik ke Siaga.",
+                        LABEL_DELETE,
+                        () -> deleteIncidentWithFeedback(incident)
+                )
+        );
+        deleteBtn.getElement().setAttribute(ATTR_TITLE, "Hapus insiden");
+        deleteBtn.getElement().setAttribute("aria-label", "Hapus insiden " + incident.getTitle());
+        deleteBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+        return deleteBtn;
+    }
+
+    private void deleteIncidentWithFeedback(AbstractDisasterIncident incident) {
+        try {
+            crisisUseCase.deleteIncident(currentUser.getId(), incident.getId());
+            deleteCoverQuietly(incident.getCoverImagePath());
+            refreshData();
+            ViewStyles.notifySuccess(INCIDENT_MSG_PREFIX + incident.getTitle() + "' dihapus.");
+        } catch (DomainException ex) {
+            ViewStyles.notifyError(ex.getMessage());
+        }
     }
 
     @Override
@@ -587,121 +646,109 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     private void renderIncidentCards(List<AbstractDisasterIncident> visibleIncidents) {
         incidentCardsContainer.removeAll();
         for (AbstractDisasterIncident incident : visibleIncidents) {
-            List<ResponseUnit> assigned = unitsByIncident.getOrDefault(incident.getId(), List.of());
-            boolean needsUnit = incident.isOpen() && assigned.isEmpty();
+            incidentCardsContainer.add(buildIncidentCard(incident));
+        }
+    }
 
-            Div card = new Div();
-            card.addClassName("crisis-incident-card");
-            if (needsUnit) {
-                card.addClassName("is-uncovered");
-            }
+    private Div buildIncidentCard(AbstractDisasterIncident incident) {
+        List<ResponseUnit> assigned = unitsByIncident.getOrDefault(incident.getId(), List.of());
+        boolean needsUnit = incident.isOpen() && assigned.isEmpty();
 
-            Div badges = new Div(
-                    ViewStyles.incidentTypePill(incident.getIncidentType()),
-                    ViewStyles.badge(incident.getStatus().getLabel(), presenter.incidentStatusBadgeTheme(incident.getStatus()))
-            );
-            badges.addClassName("crisis-card-badges");
+        Div card = new Div();
+        card.addClassName("crisis-incident-card");
+        if (needsUnit) {
+            card.addClassName("is-uncovered");
+        }
 
-            Div topRow = new Div(badges);
-            topRow.addClassName("crisis-card-top");
-            if (incident.getCoverImagePath() != null && !incident.getCoverImagePath().isBlank()) {
-                Image thumb = new Image(incident.getCoverImagePath(), INCIDENT_PHOTO_ALT_PREFIX + incident.getTitle());
-                thumb.addClassName("crisis-cover-thumb");
-                thumb.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
-                topRow.add(thumb);
-            }
+        H4 title = new H4(incident.getTitle());
+        title.addClassName("crisis-card-title");
 
-            H4 title = new H4(incident.getTitle());
-            title.addClassName("crisis-card-title");
+        Span location = new Span("Lokasi: " + incident.getLocation());
+        location.addClassName("crisis-card-location");
 
-            Span location = new Span("Lokasi: " + incident.getLocation());
-            location.addClassName("crisis-card-location");
+        Div metricsBox = new Div(
+                new Span(presenter.incidentParametersSummary(incident)),
+                new Span(incident.getAffectedPeople() + " warga terdampak"),
+                ViewStyles.severityCell(
+                        incident.getSeverityScore(),
+                        presenter.severityLabel(incident.getSeverityScore()),
+                        presenter.severityBadgeTheme(incident.getSeverityScore())
+                )
+        );
+        metricsBox.addClassName("crisis-card-metrics");
 
-            Div metricsBox = new Div(
-                    new Span(presenter.incidentParametersSummary(incident)),
-                    new Span(incident.getAffectedPeople() + " warga terdampak"),
-                    ViewStyles.severityCell(
-                            incident.getSeverityScore(),
-                            presenter.severityLabel(incident.getSeverityScore()),
-                            presenter.severityBadgeTheme(incident.getSeverityScore())
-                    )
-            );
-            metricsBox.addClassName("crisis-card-metrics");
+        card.add(
+                buildCardTopRow(incident),
+                title,
+                location,
+                metricsBox,
+                buildCardUnitsBox(incident, assigned, needsUnit),
+                buildCardActionsRow(incident, needsUnit)
+        );
+        return card;
+    }
 
-            Div unitsBox = new Div();
-            unitsBox.addClassName("crisis-card-units");
-            if (assigned.isEmpty()) {
-                Span unitNote = new Span(incident.isOpen() ? "Belum ada unit bertugas" : "Tidak ada unit aktif");
-                unitNote.getStyle().set("font-size", "0.8rem")
-                        .set("font-weight", needsUnit ? "600" : "400")
-                        .set("color", needsUnit ? "var(--crisis-danger)" : "var(--crisis-muted)");
-                unitsBox.add(unitNote);
-            } else {
-                for (ResponseUnit unit : assigned) {
-                    unitsBox.add(ViewStyles.badge(
-                            unit.getUnitName() + " (" + unit.getUnitType().getLabel() + ")",
-                            "badge primary"
-                    ));
-                }
-            }
+    private Div buildCardTopRow(AbstractDisasterIncident incident) {
+        Div badges = new Div(
+                ViewStyles.incidentTypePill(incident.getIncidentType()),
+                ViewStyles.badge(incident.getStatus().getLabel(), presenter.incidentStatusBadgeTheme(incident.getStatus()))
+        );
+        badges.addClassName("crisis-card-badges");
 
-            Button primaryBtn = new Button(needsUnit ? "Tugaskan" : "Kelola", e -> openManageIncidentDialog(incident));
-            primaryBtn.addThemeVariants(ButtonVariant.LUMO_SMALL);
-            if (needsUnit) {
-                primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            }
+        Div topRow = new Div(badges);
+        topRow.addClassName("crisis-card-top");
+        if (incident.getCoverImagePath() != null && !incident.getCoverImagePath().isBlank()) {
+            topRow.add(buildCoverThumb(incident));
+        }
+        return topRow;
+    }
 
-            Div actionsRow = new Div(primaryBtn);
-            actionsRow.addClassName("crisis-card-actions");
+    private Div buildCardUnitsBox(AbstractDisasterIncident incident, List<ResponseUnit> assigned, boolean needsUnit) {
+        Div unitsBox = new Div();
+        unitsBox.addClassName("crisis-card-units");
+        if (assigned.isEmpty()) {
+            Span unitNote = new Span(incident.isOpen() ? "Belum ada unit bertugas" : "Tidak ada unit aktif");
+            unitNote.getStyle().set(STYLE_FONT_SIZE, "0.8rem")
+                    .set(STYLE_FONT_WEIGHT, needsUnit ? "600" : "400")
+                    .set(STYLE_COLOR, needsUnit ? "var(--crisis-danger)" : COLOR_MUTED);
+            unitsBox.add(unitNote);
+            return unitsBox;
+        }
+        for (ResponseUnit unit : assigned) {
+            unitsBox.add(ViewStyles.badge(
+                    unit.getUnitName() + " (" + unit.getUnitType().getLabel() + ")",
+                    BADGE_PRIMARY
+            ));
+        }
+        return unitsBox;
+    }
 
-            if (incident.isOpen()) {
-                Button resolveBtn = new Button("Selesaikan", VaadinIcon.CHECK.create(), e -> {
-                    try {
-                        crisisUseCase.updateStatus(currentUser.getId(), incident.getId(), IncidentStatus.RESOLVED);
-                        refreshData();
-                        ViewStyles.notifySuccess("Insiden '" + incident.getTitle() + "' ditandai Selesai.");
-                    } catch (DomainException ex) {
-                        ViewStyles.notifyError(ex.getMessage());
-                    }
-                });
-                resolveBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_SUCCESS, ButtonVariant.LUMO_TERTIARY);
-                actionsRow.add(resolveBtn);
-            }
+    private Div buildCardActionsRow(AbstractDisasterIncident incident, boolean needsUnit) {
+        Button primaryBtn = new Button(needsUnit ? "Tugaskan" : "Kelola", e -> openManageIncidentDialog(incident));
+        primaryBtn.addThemeVariants(ButtonVariant.LUMO_SMALL);
+        if (needsUnit) {
+            primaryBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        }
 
-            Button historyBtn = new Button("Riwayat", VaadinIcon.CLOCK.create(), e ->
-                    IncidentHistoryDialog.openEditable(
-                            incident,
-                            () -> crisisUseCase.listIncidentEvents(currentUser.getId(), incident.getId()),
-                            note -> crisisUseCase.addIncidentNote(currentUser.getId(), incident.getId(), note),
-                            this::resolveActorName
-                    )
-            );
-            historyBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_TERTIARY);
+        Div actionsRow = new Div(primaryBtn);
+        actionsRow.addClassName("crisis-card-actions");
 
-            Button deleteBtn = new Button(VaadinIcon.TRASH.create(), e ->
-                    ViewStyles.confirmDelete(
-                            "Hapus Insiden",
-                            "Hapus insiden '" + incident.getTitle() + "'? Unit yang bertugas pada insiden ini akan ditarik ke Siaga.",
-                            "Hapus",
-                            () -> {
-                                try {
-                                    crisisUseCase.deleteIncident(currentUser.getId(), incident.getId());
-                                    deleteCoverQuietly(incident.getCoverImagePath());
-                                    refreshData();
-                                    ViewStyles.notifySuccess("Insiden '" + incident.getTitle() + "' dihapus.");
-                                } catch (DomainException ex) {
-                                    ViewStyles.notifyError(ex.getMessage());
-                                }
-                            }
-                    )
-            );
-            deleteBtn.getElement().setAttribute("title", "Hapus insiden");
-            deleteBtn.getElement().setAttribute("aria-label", "Hapus insiden " + incident.getTitle());
-            deleteBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
+        if (incident.isOpen()) {
+            Button resolveBtn = new Button("Selesaikan", VaadinIcon.CHECK.create(), e -> resolveIncident(incident));
+            resolveBtn.addThemeVariants(ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_SUCCESS, ButtonVariant.LUMO_TERTIARY);
+            actionsRow.add(resolveBtn);
+        }
+        actionsRow.add(buildHistoryButton(incident), buildDeleteIconButton(incident));
+        return actionsRow;
+    }
 
-            actionsRow.add(historyBtn, deleteBtn);
-            card.add(topRow, title, location, metricsBox, unitsBox, actionsRow);
-            incidentCardsContainer.add(card);
+    private void resolveIncident(AbstractDisasterIncident incident) {
+        try {
+            crisisUseCase.updateStatus(currentUser.getId(), incident.getId(), IncidentStatus.RESOLVED);
+            refreshData();
+            ViewStyles.notifySuccess(INCIDENT_MSG_PREFIX + incident.getTitle() + "' ditandai Selesai.");
+        } catch (DomainException ex) {
+            ViewStyles.notifyError(ex.getMessage());
         }
     }
 
@@ -727,15 +774,23 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     }
 
     private Div buildStepItem(int stepNumber, String label, int currentStep) {
-        String stateClass = stepNumber < currentStep
-                ? "is-done"
-                : (stepNumber == currentStep ? "is-active" : "is-pending");
+        String stateClass = resolveStepStateClass(stepNumber, currentStep);
         Span index = new Span(stepNumber < currentStep ? "✓" : String.valueOf(stepNumber));
         index.addClassName("crisis-step-index");
         Span text = new Span(label);
         Div item = new Div(index, text);
         item.addClassNames("crisis-step-item", stateClass);
         return item;
+    }
+
+    private static String resolveStepStateClass(int stepNumber, int currentStep) {
+        if (stepNumber < currentStep) {
+            return "is-done";
+        }
+        if (stepNumber == currentStep) {
+            return CLASS_IS_ACTIVE;
+        }
+        return "is-pending";
     }
 
     private void renderWorkflowGuide(List<AbstractDisasterIncident> allIncidents, List<ResponseUnit> allUnits) {
@@ -759,60 +814,69 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         nextActionStrip.removeClassName("is-attention");
         workflowActions.removeAll();
         if (nextStep == 1) {
-            stepPill.setText("Langkah 1 dari 3: Catat Insiden");
-            actionTitle.setText("Belum ada insiden aktif");
-            actionDesc.setText("Gunakan 'Demo Siap Simulasi' (1 klik langsung siap simulasi), 'Muat Data Contoh', atau catat insiden manual.");
-            Button nextAction = new Button("Buat Insiden", VaadinIcon.PLUS.create(), e -> openIncidentDialog(null));
-            nextAction.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            workflowActions.add(nextAction);
-            if (allIncidents.isEmpty()) {
-                Button quickDemoBtn = new Button("Demo Siap Simulasi", VaadinIcon.PLAY.create(), e -> seedReadyToSimulateDemo());
-                Button demoButton = new Button("Muat Data Contoh", VaadinIcon.DATABASE.create(), e -> seedDemoData());
-                demoButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-                workflowActions.add(quickDemoBtn, demoButton);
-            }
+            renderStepOneActions(allIncidents);
         } else if (nextStep == 2) {
             AbstractDisasterIncident targetIncident = priorityUncovered != null ? priorityUncovered : openIncidents.getFirst();
-            nextActionStrip.addClassName("is-attention");
-            stepPill.setText("Langkah 2 dari 3: Tugaskan Unit");
-            actionTitle.setText(targetIncident.getTitle() + " belum memiliki unit bertugas");
-            actionDesc.setText(standbyUnitsCache.isEmpty()
-                    ? "Armada Siaga masih kosong. Buat 3 unit contoh atau buka Unit Respon agar siap dikirim."
-                    : "Kirim unit Siaga otomatis sesuai prioritas bencana atau pilih manual untuk insiden ini.");
-            if (standbyUnitsCache.isEmpty()) {
-                if (allUnits.isEmpty()) {
-                    Button seedUnitsBtn = new Button("Buat 3 Unit Contoh", VaadinIcon.DATABASE.create(), e -> seedSampleUnitsOnly());
-                    seedUnitsBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                    Button openUnitsBtn = new Button("Buka Unit Respon", VaadinIcon.TRUCK.create(),
-                            e -> getUI().ifPresent(ui -> ui.navigate(UnitManagementView.class)));
-                    workflowActions.add(seedUnitsBtn, openUnitsBtn);
-                } else {
-                    Button openUnitsBtn = new Button("Buka Unit Respon", VaadinIcon.TRUCK.create(),
-                            e -> getUI().ifPresent(ui -> ui.navigate(UnitManagementView.class)));
-                    openUnitsBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                    workflowActions.add(openUnitsBtn);
-                }
-            } else {
-                Button autoAssignBtn = new Button("Tugaskan Otomatis", VaadinIcon.BOLT.create(), e -> autoDispatchStandbyUnits());
-                autoAssignBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-                Button manualAssignBtn = new Button("Tugaskan Manual", VaadinIcon.TRUCK.create(),
-                        e -> openManageIncidentDialog(targetIncident));
-                Button unitsPageBtn = new Button("Buka Unit Respon", VaadinIcon.LIST.create(),
-                        e -> getUI().ifPresent(ui -> ui.navigate(UnitManagementView.class)));
-                unitsPageBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-                workflowActions.add(autoAssignBtn, manualAssignBtn, unitsPageBtn);
-            }
+            renderStepTwoActions(targetIncident, allUnits);
         } else {
-            stepPill.setText("Langkah 3 dari 3: Simulasi & Laporan");
-            actionTitle.setText("Semua insiden aktif sudah ditangani unit");
-            actionDesc.setText("Majukan waktu simulasi +1 atau +3 jam untuk melihat progresi bahaya dan pergerakan grafik.");
-            Button sim1Btn = new Button("Simulasi +1 Jam", VaadinIcon.TIME_FORWARD.create(), e -> runSimulation(1));
-            sim1Btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-            Button sim3Btn = new Button("Simulasi +3 Jam", VaadinIcon.FAST_FORWARD.create(), e -> runSimulation(3));
-            Button exportBtn = new Button("Ekspor Laporan", VaadinIcon.DOWNLOAD.create(), e -> openSimulationAndExportDialog());
-            exportBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
-            workflowActions.add(sim1Btn, sim3Btn, exportBtn);
+            renderStepThreeActions();
         }
+    }
+
+    private void renderStepOneActions(List<AbstractDisasterIncident> allIncidents) {
+        stepPill.setText("Langkah 1 dari 3: Catat Insiden");
+        actionTitle.setText("Belum ada insiden aktif");
+        actionDesc.setText("Gunakan 'Demo Siap Simulasi' (1 klik langsung siap simulasi), 'Muat Data Contoh', atau catat insiden manual.");
+        Button nextAction = new Button(LABEL_CREATE_INCIDENT, VaadinIcon.PLUS.create(), e -> openIncidentDialog(null));
+        nextAction.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        workflowActions.add(nextAction);
+        if (allIncidents.isEmpty()) {
+            Button quickDemoBtn = new Button("Demo Siap Simulasi", VaadinIcon.PLAY.create(), e -> seedReadyToSimulateDemo());
+            Button demoButton = new Button("Muat Data Contoh", VaadinIcon.DATABASE.create(), e -> seedDemoData());
+            demoButton.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+            workflowActions.add(quickDemoBtn, demoButton);
+        }
+    }
+
+    private void renderStepTwoActions(AbstractDisasterIncident targetIncident, List<ResponseUnit> allUnits) {
+        nextActionStrip.addClassName("is-attention");
+        stepPill.setText("Langkah 2 dari 3: Tugaskan Unit");
+        actionTitle.setText(targetIncident.getTitle() + " belum memiliki unit bertugas");
+        if (standbyUnitsCache.isEmpty()) {
+            actionDesc.setText("Armada Siaga masih kosong. Buat 3 unit contoh atau buka Unit Respon agar siap dikirim.");
+            Button openUnitsBtn = new Button(LABEL_OPEN_UNITS, VaadinIcon.TRUCK.create(),
+                    e -> getUI().ifPresent(ui -> ui.navigate(UnitManagementView.class)));
+            if (allUnits.isEmpty()) {
+                Button seedUnitsBtn = new Button("Buat 3 Unit Contoh", VaadinIcon.DATABASE.create(), e -> seedSampleUnitsOnly());
+                seedUnitsBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                workflowActions.add(seedUnitsBtn, openUnitsBtn);
+            } else {
+                openUnitsBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+                workflowActions.add(openUnitsBtn);
+            }
+            return;
+        }
+        actionDesc.setText("Kirim unit Siaga otomatis sesuai prioritas bencana atau pilih manual untuk insiden ini.");
+        Button autoAssignBtn = new Button("Tugaskan Otomatis", VaadinIcon.BOLT.create(), e -> autoDispatchStandbyUnits());
+        autoAssignBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        Button manualAssignBtn = new Button("Tugaskan Manual", VaadinIcon.TRUCK.create(),
+                e -> openManageIncidentDialog(targetIncident));
+        Button unitsPageBtn = new Button(LABEL_OPEN_UNITS, VaadinIcon.LIST.create(),
+                e -> getUI().ifPresent(ui -> ui.navigate(UnitManagementView.class)));
+        unitsPageBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        workflowActions.add(autoAssignBtn, manualAssignBtn, unitsPageBtn);
+    }
+
+    private void renderStepThreeActions() {
+        stepPill.setText("Langkah 3 dari 3: Simulasi & Laporan");
+        actionTitle.setText("Semua insiden aktif sudah ditangani unit");
+        actionDesc.setText("Majukan waktu simulasi +1 atau +3 jam untuk melihat progresi bahaya dan pergerakan grafik.");
+        Button sim1Btn = new Button("Simulasi +1 Jam", VaadinIcon.TIME_FORWARD.create(), e -> runSimulation(1));
+        sim1Btn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+        Button sim3Btn = new Button("Simulasi +3 Jam", VaadinIcon.FAST_FORWARD.create(), e -> runSimulation(3));
+        Button exportBtn = new Button("Ekspor Laporan", VaadinIcon.DOWNLOAD.create(), e -> openSimulationAndExportDialog());
+        exportBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+        workflowActions.add(sim1Btn, sim3Btn, exportBtn);
     }
 
     private void updateSelectionBar() {
@@ -832,15 +896,18 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     }
 
     private void seedSampleIncidentsAndUnits() {
-        crisisUseCase.reportFlood(currentUser.getId(), "Banjir Bandang Balige",
-                "Luapan sungai merendam permukiman di pesisir Balige.", "Balige, Toba",
-                185, null, 185.0, 14.5);
-        crisisUseCase.reportEarthquake(currentUser.getId(), "Gempa Tektonik Tarutung",
-                "Guncangan terasa kuat di pusat kota dan jalan penghubung.", "Tarutung, Tapanuli Utara",
-                310, null, 6.2, 12.0);
-        crisisUseCase.reportWildfire(currentUser.getId(), "Karhutla Lereng Samosir",
-                "Kebakaran semak kering meluas terbawa angin perbukitan.", "Pangururan, Samosir",
-                75, null, 34.0, 7);
+        crisisUseCase.reportFlood(currentUser.getId(),
+                new IncidentDetails("Banjir Bandang Balige",
+                        "Luapan sungai merendam permukiman di pesisir Balige.", "Balige, Toba", 185, null),
+                185.0, 14.5);
+        crisisUseCase.reportEarthquake(currentUser.getId(),
+                new IncidentDetails("Gempa Tektonik Tarutung",
+                        "Guncangan terasa kuat di pusat kota dan jalan penghubung.", "Tarutung, Tapanuli Utara", 310, null),
+                6.2, 12.0);
+        crisisUseCase.reportWildfire(currentUser.getId(),
+                new IncidentDetails("Karhutla Lereng Samosir",
+                        "Kebakaran semak kering meluas terbawa angin perbukitan.", "Pangururan, Samosir", 75, null),
+                34.0, 7);
 
         deploymentUseCase.createUnit(currentUser.getId(), UnitType.SAR, "Tim SAR Danau Toba", 14);
         deploymentUseCase.createUnit(currentUser.getId(), UnitType.MEDICAL, "Tim Medis RSU Tarutung", 16);
@@ -1029,13 +1096,13 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
         VerticalLayout formulaPanel = new VerticalLayout(
                 featureItem("Banjir (FloodIncident)",
-                        "Rumus: " + presenter.incidentFormulaSummary(IncidentType.FLOOD)
+                        FORMULA_PREFIX + presenter.incidentFormulaSummary(IncidentType.FLOOD)
                                 + ". Setiap 1 jam tanpa penahan, tinggi air +15 cm dan luas genangan +1.5 km2 (+0.42 bahaya/jam)."),
                 featureItem("Gempa Bumi (EarthquakeIncident)",
-                        "Rumus: " + presenter.incidentFormulaSummary(IncidentType.EARTHQUAKE)
+                        FORMULA_PREFIX + presenter.incidentFormulaSummary(IncidentType.EARTHQUAKE)
                                 + ". Setiap 1 jam, jumlah warga terdampak bertambah +10% akibat guncangan susulan kecuali ditahan Konvoi Logistik."),
                 featureItem("Kebakaran Hutan (WildfireIncident)",
-                        "Rumus: " + presenter.incidentFormulaSummary(IncidentType.WILDFIRE)
+                        FORMULA_PREFIX + presenter.incidentFormulaSummary(IncidentType.WILDFIRE)
                                 + ". Setiap 1 jam, titik api bertambah +ceil(kecepatan angin / 20)."),
                 featureItem("Efek Armada Penyelamat per Jam",
                         "Tim SAR: -1.30 bahaya Banjir/Gempa (-0.50 Karhutla). Konvoi Logistik: -0.70 bahaya & menahan lonjakan korban. Tim Medis: -0.40 bahaya & mengurangi (kapasitas x 5) warga terdampak.")
@@ -1055,7 +1122,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         content.setPadding(false);
         content.setSpacing(true);
         dialog.add(content);
-        dialog.getFooter().add(new Button("Tutup", e -> dialog.close()));
+        dialog.getFooter().add(new Button(LABEL_CLOSE, e -> dialog.close()));
         dialog.open();
     }
 
@@ -1074,40 +1141,10 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         dialog.setHeaderTitle("Kelola: " + incident.getTitle());
         dialog.setWidth("min(720px, 95vw)");
 
-        VerticalLayout body = new VerticalLayout();
-        body.setPadding(false);
-        body.setSpacing(true);
+        VerticalLayout body = buildManageHeaderBody(incident);
 
-        HorizontalLayout meta = new HorizontalLayout(
-                ViewStyles.incidentTypePill(incident.getIncidentType()),
-                ViewStyles.badge(incident.getStatus().getLabel(), presenter.incidentStatusBadgeTheme(incident.getStatus())),
-                ViewStyles.badge(presenter.severityLabel(incident.getSeverityScore()),
-                        presenter.severityBadgeTheme(incident.getSeverityScore()))
-        );
-        meta.getStyle().set("flex-wrap", "wrap");
-
-        Paragraph details = new Paragraph(
-                "Lokasi: " + incident.getLocation() + " | Korban: " + incident.getAffectedPeople()
-                        + " | " + presenter.incidentParametersSummary(incident)
-        );
-        details.getStyle().set("margin", "0").set("font-weight", "600").set("font-size", "0.9rem");
-
-        Paragraph desc = new Paragraph(incident.getDescription());
-        desc.getStyle().set("margin", "0").set("color", "var(--crisis-muted)");
-
-        body.add(meta, details, desc);
-
-        if (incident.getCoverImagePath() != null && !incident.getCoverImagePath().isBlank()) {
-            Image cover = new Image(incident.getCoverImagePath(), INCIDENT_PHOTO_ALT_PREFIX + incident.getTitle());
-            cover.setMaxHeight("200px");
-            cover.getStyle().set("border-radius", "8px").set("border", "1px solid var(--crisis-border)").set("cursor", "pointer");
-            cover.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
-            body.add(cover);
-        }
-
-        // Section 1 & 4 setup: Units + Timeline synced together
         H3 unitHeading = new H3("Unit Penyelamat");
-        unitHeading.getStyle().set("margin", "0.4rem 0 0 0");
+        unitHeading.getStyle().set(STYLE_MARGIN, "0.4rem 0 0 0");
         VerticalLayout assignedList = new VerticalLayout();
         assignedList.setPadding(false);
         assignedList.setSpacing(true);
@@ -1115,12 +1152,12 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         Span impactTitle = new Span("Estimasi Dampak Simulasi (+1 Jam)");
         impactTitle.addClassName("crisis-formula-title");
         Span impactText = new Span();
-        impactText.addClassName("crisis-formula-text");
+        impactText.addClassName(CLASS_FORMULA_TEXT);
         Div impactBox = new Div(impactTitle, impactText);
         impactBox.addClassName("crisis-impact-box");
 
         H3 historyHeading = new H3("Riwayat & Catatan Insiden");
-        historyHeading.getStyle().set("margin", "0.5rem 0 0 0");
+        historyHeading.getStyle().set(STYLE_MARGIN, "0.5rem 0 0 0");
         IncidentHistoryDialog.TimelinePanel timelinePanel = IncidentHistoryDialog.createTimelineSection(
                 () -> crisisUseCase.listIncidentEvents(currentUser.getId(), incident.getId()),
                 note -> crisisUseCase.addIncidentNote(currentUser.getId(), incident.getId(), note),
@@ -1132,82 +1169,161 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         Button deployQuickBtn = new Button("Berangkatkan");
         deployQuickBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
 
-        Runnable syncStandbyControls = () -> {
-            standbySelect.setItems(standbyUnitsCache);
-            standbySelect.setItemLabelGenerator(u -> u.getUnitName() + " (" + u.getUnitType().getLabel() + ")");
-            if (!standbyUnitsCache.isEmpty()) {
-                standbySelect.setValue(standbyUnitsCache.getFirst());
-                standbySelect.setPlaceholder("");
-            } else {
-                standbySelect.clear();
-                standbySelect.setPlaceholder("Tidak ada unit siaga (buat di menu Unit Respon)");
-            }
-            deployQuickBtn.setEnabled(incident.isOpen() && !standbyUnitsCache.isEmpty());
-        };
+        Runnable syncStandbyControls = () -> syncManageStandbyControls(incident, standbySelect, deployQuickBtn);
         syncStandbyControls.run();
 
-        Runnable reloadUnitsBox = new Runnable() {
-            @Override
-            public void run() {
-                assignedList.removeAll();
-                List<ResponseUnit> assigned = deploymentUseCase.listUserUnits(currentUser.getId()).stream()
-                        .filter(u -> u.getStatus() == UnitStatus.DEPLOYED && incident.getId().equals(u.getAssignedIncidentId()))
-                        .toList();
-                if (assigned.isEmpty()) {
-                    Span none = new Span("Belum ada unit ditugaskan ke insiden ini.");
-                    none.getStyle().set("color", "var(--crisis-muted)").set("font-size", "0.85rem");
-                    assignedList.add(none);
-                } else {
-                    for (ResponseUnit u : assigned) {
-                        Button recallBtn = new Button("Tarik Unit", e -> {
-                            try {
-                                deploymentUseCase.recallUnit(currentUser.getId(), u.getId());
-                                refreshData();
-                                syncStandbyControls.run();
-                                this.run();
-                                timelinePanel.reload().run();
-                                ViewStyles.notifySuccess(u.getUnitName() + " ditarik ke status Siaga.");
-                            } catch (DomainException ex) {
-                                ViewStyles.notifyError(ex.getMessage());
-                            }
-                        });
-                        recallBtn.addThemeVariants(ButtonVariant.LUMO_SMALL);
-                        HorizontalLayout row = new HorizontalLayout(
-                                ViewStyles.unitTypePill(u.getUnitType()),
-                                new Span(u.getUnitName() + " (" + presenter.unitHourlyEffectSummary(u) + ")"),
-                                recallBtn
-                        );
-                        row.setAlignItems(Alignment.CENTER);
-                        assignedList.add(row);
-                    }
-                }
-                impactText.setText(presenter.hourlyNetImpactSummary(incident, assigned));
-            }
-        };
+        Runnable reloadUnitsBox = () -> reloadAssignedUnits(
+                incident, assignedList, impactText, syncStandbyControls, timelinePanel
+        );
         reloadUnitsBox.run();
 
-        deployQuickBtn.addClickListener(e -> {
-            if (standbySelect.getValue() == null) {
-                ViewStyles.notifyError("Pilih unit Siaga terlebih dahulu.");
-                return;
-            }
-            try {
-                deploymentUseCase.deployUnit(currentUser.getId(), standbySelect.getValue().getId(), incident.getId());
-                refreshData();
-                syncStandbyControls.run();
-                reloadUnitsBox.run();
-                timelinePanel.reload().run();
-                ViewStyles.notifySuccess("Unit berhasil ditugaskan.");
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
-            }
-        });
+        deployQuickBtn.addClickListener(e -> handleQuickDeploy(
+                incident, standbySelect, syncStandbyControls, reloadUnitsBox, timelinePanel
+        ));
         HorizontalLayout dispatchRow = new HorizontalLayout(standbySelect, deployQuickBtn);
         dispatchRow.setAlignItems(Alignment.END);
         dispatchRow.setWidthFull();
         dispatchRow.expand(standbySelect);
 
-        // Section 2: Change Status inline
+        HorizontalLayout statusRow = buildManageStatusRow(incident, syncStandbyControls, reloadUnitsBox, timelinePanel);
+        VerticalLayout sopSection = buildManageSopSection(incident);
+
+        body.add(unitHeading, assignedList, impactBox, dispatchRow, statusRow, sopSection,
+                historyHeading, timelinePanel.layout());
+
+        Button editBtn = new Button("Edit Data", VaadinIcon.EDIT.create(), e -> {
+            dialog.close();
+            openIncidentDialog(incident);
+        });
+        Button deleteBtn = buildManageDeleteButton(incident, dialog);
+
+        dialog.add(body);
+        dialog.getFooter().add(deleteBtn, editBtn, new Button(LABEL_CLOSE, e -> dialog.close()));
+        dialog.open();
+    }
+
+    private VerticalLayout buildManageHeaderBody(AbstractDisasterIncident incident) {
+        VerticalLayout body = new VerticalLayout();
+        body.setPadding(false);
+        body.setSpacing(true);
+
+        HorizontalLayout meta = new HorizontalLayout(
+                ViewStyles.incidentTypePill(incident.getIncidentType()),
+                ViewStyles.badge(incident.getStatus().getLabel(), presenter.incidentStatusBadgeTheme(incident.getStatus())),
+                ViewStyles.badge(presenter.severityLabel(incident.getSeverityScore()),
+                        presenter.severityBadgeTheme(incident.getSeverityScore()))
+        );
+        meta.getStyle().set(STYLE_FLEX_WRAP, CSS_WRAP);
+
+        Paragraph details = new Paragraph(
+                "Lokasi: " + incident.getLocation() + " | Korban: " + incident.getAffectedPeople()
+                        + " | " + presenter.incidentParametersSummary(incident)
+        );
+        details.getStyle().set(STYLE_MARGIN, "0").set(STYLE_FONT_WEIGHT, "600").set(STYLE_FONT_SIZE, "0.9rem");
+
+        Paragraph desc = new Paragraph(incident.getDescription());
+        desc.getStyle().set(STYLE_MARGIN, "0").set(STYLE_COLOR, COLOR_MUTED);
+
+        body.add(meta, details, desc);
+        if (incident.getCoverImagePath() != null && !incident.getCoverImagePath().isBlank()) {
+            Image cover = new Image(incident.getCoverImagePath(), INCIDENT_PHOTO_ALT_PREFIX + incident.getTitle());
+            cover.setMaxHeight("200px");
+            cover.getStyle().set("border-radius", "8px").set("border", "1px solid var(--crisis-border)").set("cursor", "pointer");
+            cover.addClickListener(e -> new ImagePreviewDialog(incident.getTitle(), incident.getCoverImagePath()).open());
+            body.add(cover);
+        }
+        return body;
+    }
+
+    private void syncManageStandbyControls(AbstractDisasterIncident incident,
+                                           ComboBox<ResponseUnit> standbySelect,
+                                           Button deployQuickBtn) {
+        standbySelect.setItems(standbyUnitsCache);
+        standbySelect.setItemLabelGenerator(u -> u.getUnitName() + " (" + u.getUnitType().getLabel() + ")");
+        if (!standbyUnitsCache.isEmpty()) {
+            standbySelect.setValue(standbyUnitsCache.getFirst());
+            standbySelect.setPlaceholder("");
+        } else {
+            standbySelect.clear();
+            standbySelect.setPlaceholder("Tidak ada unit siaga (buat di menu Unit Respon)");
+        }
+        deployQuickBtn.setEnabled(incident.isOpen() && !standbyUnitsCache.isEmpty());
+    }
+
+    private void reloadAssignedUnits(AbstractDisasterIncident incident,
+                                     VerticalLayout assignedList,
+                                     Span impactText,
+                                     Runnable syncStandbyControls,
+                                     IncidentHistoryDialog.TimelinePanel timelinePanel) {
+        assignedList.removeAll();
+        List<ResponseUnit> assigned = deploymentUseCase.listUserUnits(currentUser.getId()).stream()
+                .filter(u -> u.getStatus() == UnitStatus.DEPLOYED && incident.getId().equals(u.getAssignedIncidentId()))
+                .toList();
+        if (assigned.isEmpty()) {
+            Span none = new Span("Belum ada unit ditugaskan ke insiden ini.");
+            none.getStyle().set(STYLE_COLOR, COLOR_MUTED).set(STYLE_FONT_SIZE, "0.85rem");
+            assignedList.add(none);
+        } else {
+            for (ResponseUnit u : assigned) {
+                Button recallBtn = new Button("Tarik Unit", e -> recallManageUnit(
+                        u, incident, assignedList, impactText, syncStandbyControls, timelinePanel
+                ));
+                recallBtn.addThemeVariants(ButtonVariant.LUMO_SMALL);
+                HorizontalLayout row = new HorizontalLayout(
+                        ViewStyles.unitTypePill(u.getUnitType()),
+                        new Span(u.getUnitName() + " (" + presenter.unitHourlyEffectSummary(u) + ")"),
+                        recallBtn
+                );
+                row.setAlignItems(Alignment.CENTER);
+                assignedList.add(row);
+            }
+        }
+        impactText.setText(presenter.hourlyNetImpactSummary(incident, assigned));
+    }
+
+    private void recallManageUnit(ResponseUnit unit,
+                                  AbstractDisasterIncident incident,
+                                  VerticalLayout assignedList,
+                                  Span impactText,
+                                  Runnable syncStandbyControls,
+                                  IncidentHistoryDialog.TimelinePanel timelinePanel) {
+        try {
+            deploymentUseCase.recallUnit(currentUser.getId(), unit.getId());
+            refreshData();
+            syncStandbyControls.run();
+            reloadAssignedUnits(incident, assignedList, impactText, syncStandbyControls, timelinePanel);
+            timelinePanel.reload().run();
+            ViewStyles.notifySuccess(unit.getUnitName() + " ditarik ke status Siaga.");
+        } catch (DomainException ex) {
+            ViewStyles.notifyError(ex.getMessage());
+        }
+    }
+
+    private void handleQuickDeploy(AbstractDisasterIncident incident,
+                                   ComboBox<ResponseUnit> standbySelect,
+                                   Runnable syncStandbyControls,
+                                   Runnable reloadUnitsBox,
+                                   IncidentHistoryDialog.TimelinePanel timelinePanel) {
+        if (standbySelect.getValue() == null) {
+            ViewStyles.notifyError("Pilih unit Siaga terlebih dahulu.");
+            return;
+        }
+        try {
+            deploymentUseCase.deployUnit(currentUser.getId(), standbySelect.getValue().getId(), incident.getId());
+            refreshData();
+            syncStandbyControls.run();
+            reloadUnitsBox.run();
+            timelinePanel.reload().run();
+            ViewStyles.notifySuccess("Unit berhasil ditugaskan.");
+        } catch (DomainException ex) {
+            ViewStyles.notifyError(ex.getMessage());
+        }
+    }
+
+    private HorizontalLayout buildManageStatusRow(AbstractDisasterIncident incident,
+                                                  Runnable syncStandbyControls,
+                                                  Runnable reloadUnitsBox,
+                                                  IncidentHistoryDialog.TimelinePanel timelinePanel) {
         ComboBox<IncidentStatus> statusBox = new ComboBox<>("Ubah Status Insiden");
         statusBox.setItems(IncidentStatus.ACTIVE, IncidentStatus.CONTAINED, IncidentStatus.RESOLVED);
         statusBox.setItemLabelGenerator(IncidentStatus::getLabel);
@@ -1228,10 +1344,12 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         statusRow.setAlignItems(Alignment.END);
         statusRow.setWidthFull();
         statusRow.expand(statusBox);
+        return statusRow;
+    }
 
-        // Section 3: AI SOP Checklist
+    private VerticalLayout buildManageSopSection(AbstractDisasterIncident incident) {
         H3 sopHeading = new H3("Panduan Tindakan Lapangan (SOP AI)");
-        sopHeading.getStyle().set("margin", "0.4rem 0 0 0");
+        sopHeading.getStyle().set(STYLE_MARGIN, "0.4rem 0 0 0");
         VerticalLayout checklistBox = new VerticalLayout();
         checklistBox.setPadding(false);
         checklistBox.setSpacing(false);
@@ -1241,29 +1359,31 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
         Button generateSopBtn = new Button("Susun Langkah Penanganan (AI)", VaadinIcon.CLIPBOARD_TEXT.create());
         generateSopBtn.setDisableOnClick(true);
-        generateSopBtn.addClickListener(e -> {
-            runAiTask(generateSopBtn, sopLoader,
-                    () -> crisisAiUseCase.generateActionChecklist(currentUser.getId(), incident.getId()), steps -> {
-                checklistBox.removeAll();
-                for (String step : steps) {
-                    checklistBox.add(new Checkbox(step));
+        generateSopBtn.addClickListener(e -> runAiTask(
+                generateSopBtn,
+                sopLoader,
+                () -> crisisAiUseCase.generateActionChecklist(currentUser.getId(), incident.getId()),
+                steps -> {
+                    checklistBox.removeAll();
+                    for (String step : steps) {
+                        checklistBox.add(new Checkbox(step));
+                    }
+                    ViewStyles.notifyInfo("SOP tindakan berhasil disusun.");
                 }
-                ViewStyles.notifyInfo("SOP tindakan berhasil disusun.");
-            });
-        });
+        ));
 
-        body.add(unitHeading, assignedList, impactBox, dispatchRow, statusRow, sopHeading, generateSopBtn, sopLoader,
-                checklistBox, historyHeading, timelinePanel.layout());
+        VerticalLayout section = new VerticalLayout(sopHeading, generateSopBtn, sopLoader, checklistBox);
+        section.setPadding(false);
+        section.setSpacing(true);
+        return section;
+    }
 
-        Button editBtn = new Button("Edit Data", VaadinIcon.EDIT.create(), e -> {
-            dialog.close();
-            openIncidentDialog(incident);
-        });
-        Button deleteBtn = new Button("Hapus Insiden", VaadinIcon.TRASH.create(), e ->
+    private Button buildManageDeleteButton(AbstractDisasterIncident incident, Dialog dialog) {
+        Button deleteBtn = new Button(LABEL_DELETE_INCIDENT, VaadinIcon.TRASH.create(), e ->
                 ViewStyles.confirmDelete(
-                        "Hapus Insiden",
-                        "Hapus insiden '" + incident.getTitle() + "'? Unit yang bertugas pada insiden ini akan otomatis ditarik ke Siaga.",
-                        "Hapus",
+                        LABEL_DELETE_INCIDENT,
+                        CONFIRM_DELETE_PREFIX + incident.getTitle() + "'? Unit yang bertugas pada insiden ini akan otomatis ditarik ke Siaga.",
+                        LABEL_DELETE,
                         () -> {
                             try {
                                 crisisUseCase.deleteIncident(currentUser.getId(), incident.getId());
@@ -1278,10 +1398,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
                 )
         );
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ERROR, ButtonVariant.LUMO_TERTIARY);
-
-        dialog.add(body);
-        dialog.getFooter().add(deleteBtn, editBtn, new Button("Tutup", e -> dialog.close()));
-        dialog.open();
+        return deleteBtn;
     }
 
     private void openSimulationAndExportDialog() {
@@ -1292,7 +1409,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         Paragraph simExplain = new Paragraph(
                 "Simulasi memajukan waktu bencana (air banjir naik, gempa susulan, atau titik api bertambah) sekaligus menerapkan efek pemulihan dari unit yang sedang bertugas."
         );
-        simExplain.getStyle().set("margin", "0").set("color", "var(--crisis-muted)").set("font-size", "0.88rem");
+        simExplain.getStyle().set(STYLE_MARGIN, "0").set(STYLE_COLOR, COLOR_MUTED).set(STYLE_FONT_SIZE, "0.88rem");
 
         Button sim1Btn = new Button("Jalankan Simulasi +1 Jam", VaadinIcon.TIME_FORWARD.create(), e -> {
             dialog.close();
@@ -1306,7 +1423,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         });
 
         HorizontalLayout simButtons = new HorizontalLayout(sim1Btn, sim3Btn);
-        simButtons.getStyle().set("flex-wrap", "wrap");
+        simButtons.getStyle().set(STYLE_FLEX_WRAP, CSS_WRAP);
 
         List<AbstractDisasterIncident> allIncidents = crisisUseCase.listUserIncidents(
                 currentUser.getId(), IncidentStatusFilter.ALL, IncidentTypeFilter.ALL, SortOption.NEWEST_FIRST
@@ -1316,7 +1433,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         String csv = reportExporter.toCsv(allIncidents, allUnits);
 
         H3 exportHeading = new H3("Pratinjau Laporan Situasi (SitRep)");
-        exportHeading.getStyle().set("margin", "0.5rem 0 0 0");
+        exportHeading.getStyle().set(STYLE_MARGIN, "0.5rem 0 0 0");
         Pre preview = new Pre(markdown);
         preview.addClassName("crisis-report-pre");
 
@@ -1346,7 +1463,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         body.setPadding(false);
         body.setSpacing(true);
         dialog.add(body);
-        dialog.getFooter().add(new Button("Tutup", e -> dialog.close()), mdLink, csvLink);
+        dialog.getFooter().add(new Button(LABEL_CLOSE, e -> dialog.close()), mdLink, csvLink);
         dialog.open();
     }
 
@@ -1389,7 +1506,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         lines.setSpacing(true);
         for (String line : report.getIncidentSummaries()) {
             Paragraph p = new Paragraph(line);
-            p.getStyle().set("margin", "0").set("font-size", "0.88rem")
+            p.getStyle().set(STYLE_MARGIN, "0").set(STYLE_FONT_SIZE, "0.88rem")
                     .set("padding", "0.5rem 0.7rem")
                     .set("background", "var(--crisis-surface-muted)")
                     .set("border", "1px solid var(--crisis-border)")
@@ -1402,7 +1519,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         body.setPadding(false);
         body.setSpacing(true);
         dialog.add(body);
-        dialog.getFooter().add(new Button("Tutup", e -> dialog.close()));
+        dialog.getFooter().add(new Button(LABEL_CLOSE, e -> dialog.close()));
         dialog.open();
     }
 
@@ -1411,7 +1528,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         dialog.setHeaderTitle("Asisten AI CrisisSim");
         dialog.setWidth("min(920px, 95vw)");
 
-        Tab tabIncidents = new Tab("Buat Insiden");
+        Tab tabIncidents = new Tab(LABEL_CREATE_INCIDENT);
         Tab tabScenario = new Tab("Skenario Lengkap");
         Tab tabAdvisor = new Tab("Saran Penugasan Unit");
         Tabs tabs = new Tabs(tabIncidents, tabScenario, tabAdvisor);
@@ -1436,13 +1553,13 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         wrapper.setSpacing(true);
 
         dialog.add(wrapper);
-        dialog.getFooter().add(new Button("Tutup", e -> dialog.close()));
+        dialog.getFooter().add(new Button(LABEL_CLOSE, e -> dialog.close()));
         dialog.open();
     }
 
     private VerticalLayout buildAiIncidentsTab(Dialog parentDialog) {
         Paragraph hint = new Paragraph("Ketik skenario yang diinginkan, tinjau hasilnya di tabel pratinjau, lalu simpan ke database.");
-        hint.getStyle().set("margin", "0").set("color", "var(--crisis-muted)").set("font-size", "0.86rem");
+        hint.getStyle().set(STYLE_MARGIN, "0").set(STYLE_COLOR, COLOR_MUTED).set(STYLE_FONT_SIZE, FONT_SIZE_HINT);
 
         TextArea promptArea = new TextArea("Prompt Skenario Insiden");
         promptArea.setWidthFull();
@@ -1468,18 +1585,16 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         Button generateBtn = new Button("Buat Pratinjau", VaadinIcon.CLIPBOARD_TEXT.create());
         generateBtn.addThemeVariants(ButtonVariant.LUMO_CONTRAST);
         generateBtn.setDisableOnClick(true);
-        generateBtn.addClickListener(e -> {
-            runAiTask(generateBtn, progressBar,
-                    () -> crisisAiUseCase.generatePreview(promptArea.getValue()), generated -> {
-                candidates.clear();
-                candidates.addAll(generated);
-                previewGrid.setItems(candidates);
-                previewGrid.asMultiSelect().select(candidates);
-                previewGrid.setVisible(true);
-                saveBtn.setVisible(!candidates.isEmpty());
-                ViewStyles.notifyInfo("Pratinjau siap: " + candidates.size() + " kandidat insiden.");
-            });
-        });
+        generateBtn.addClickListener(e -> runAiTask(generateBtn, progressBar,
+                () -> crisisAiUseCase.generatePreview(promptArea.getValue()), generated -> {
+            candidates.clear();
+            candidates.addAll(generated);
+            previewGrid.setItems(candidates);
+            previewGrid.asMultiSelect().select(candidates);
+            previewGrid.setVisible(true);
+            saveBtn.setVisible(!candidates.isEmpty());
+            ViewStyles.notifyInfo("Pratinjau siap: " + candidates.size() + " kandidat insiden.");
+        }));
 
         saveBtn.addClickListener(e -> {
             try {
@@ -1502,7 +1617,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
     private VerticalLayout buildAiFullScenarioTab(Dialog parentDialog) {
         Paragraph hint = new Paragraph("Buat paket simulasi lengkap (daftar insiden sekaligus armada unit penyelamat) dari satu prompt.");
-        hint.getStyle().set("margin", "0").set("color", "var(--crisis-muted)").set("font-size", "0.86rem");
+        hint.getStyle().set(STYLE_MARGIN, "0").set(STYLE_COLOR, COLOR_MUTED).set(STYLE_FONT_SIZE, FONT_SIZE_HINT);
 
         TextArea promptArea = new TextArea("Prompt Skenario Lengkap");
         promptArea.setWidthFull();
@@ -1518,9 +1633,9 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         progressBar.setVisible(false);
 
         H3 scenarioTitle = new H3();
-        scenarioTitle.getStyle().set("margin", "0");
+        scenarioTitle.getStyle().set(STYLE_MARGIN, "0");
         Paragraph briefingText = new Paragraph();
-        briefingText.getStyle().set("margin", "0");
+        briefingText.getStyle().set(STYLE_MARGIN, "0");
 
         Grid<AiGeneratedIncident> incidentPreviewGrid = buildIncidentPreviewGrid();
         Grid<AiGeneratedUnit> unitPreviewGrid = new Grid<>();
@@ -1547,20 +1662,18 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         Button generateBtn = new Button("Bangun Skenario Lengkap", VaadinIcon.LIST_SELECT.create());
         generateBtn.addThemeVariants(ButtonVariant.LUMO_CONTRAST);
         generateBtn.setDisableOnClick(true);
-        generateBtn.addClickListener(e -> {
-            runAiTask(generateBtn, progressBar,
-                    () -> crisisAiUseCase.generateFullScenarioPreview(promptArea.getValue()), scenario -> {
-                scenarioTitle.setText(scenario.getScenarioTitle());
-                briefingText.setText(scenario.getBriefing());
-                incidentPreviewGrid.setItems(scenario.getIncidents());
-                incidentPreviewGrid.asMultiSelect().select(scenario.getIncidents());
-                unitPreviewGrid.setItems(scenario.getUnits());
-                unitPreviewGrid.asMultiSelect().select(scenario.getUnits());
-                previewBox.setVisible(true);
-                saveBtn.setVisible(!scenario.getIncidents().isEmpty() || !scenario.getUnits().isEmpty());
-                ViewStyles.notifyInfo("Skenario lengkap siap ditinjau.");
-            });
-        });
+        generateBtn.addClickListener(e -> runAiTask(generateBtn, progressBar,
+                () -> crisisAiUseCase.generateFullScenarioPreview(promptArea.getValue()), scenario -> {
+            scenarioTitle.setText(scenario.getScenarioTitle());
+            briefingText.setText(scenario.getBriefing());
+            incidentPreviewGrid.setItems(scenario.getIncidents());
+            incidentPreviewGrid.asMultiSelect().select(scenario.getIncidents());
+            unitPreviewGrid.setItems(scenario.getUnits());
+            unitPreviewGrid.asMultiSelect().select(scenario.getUnits());
+            previewBox.setVisible(true);
+            saveBtn.setVisible(!scenario.getIncidents().isEmpty() || !scenario.getUnits().isEmpty());
+            ViewStyles.notifyInfo("Skenario lengkap siap ditinjau.");
+        }));
 
         saveBtn.addClickListener(e -> {
             try {
@@ -1588,14 +1701,14 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
     private VerticalLayout buildAiAdvisorTab(Dialog parentDialog) {
         Paragraph hint = new Paragraph("AI akan menganalisis insiden aktif dan unit yang sedang Siaga, lalu menyarankan penugasan terbaik.");
-        hint.getStyle().set("margin", "0").set("color", "var(--crisis-muted)").set("font-size", "0.86rem");
+        hint.getStyle().set(STYLE_MARGIN, "0").set(STYLE_COLOR, COLOR_MUTED).set(STYLE_FONT_SIZE, FONT_SIZE_HINT);
 
         ProgressBar progressBar = new ProgressBar();
         progressBar.setIndeterminate(true);
         progressBar.setVisible(false);
 
         Paragraph sitRep = new Paragraph();
-        sitRep.getStyle().set("font-weight", "500").set("margin", "0");
+        sitRep.getStyle().set(STYLE_FONT_WEIGHT, "500").set(STYLE_MARGIN, "0");
 
         Grid<AiTacticalPlan.Recommendation> recGrid = new Grid<>();
         GridStyles.apply(recGrid);
@@ -1612,16 +1725,14 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         Button analyzeBtn = new Button("Analisis Penugasan", VaadinIcon.COMPASS.create());
         analyzeBtn.addThemeVariants(ButtonVariant.LUMO_CONTRAST);
         analyzeBtn.setDisableOnClick(true);
-        analyzeBtn.addClickListener(e -> {
-            runAiTask(analyzeBtn, progressBar,
-                    () -> crisisAiUseCase.generateTacticalPlan(currentUser.getId()), plan -> {
-                currentPlan[0] = plan;
-                sitRep.setText(plan.getSituationSummary());
-                recGrid.setItems(plan.getRecommendations());
-                recGrid.setVisible(true);
-                applyBtn.setVisible(!plan.getRecommendations().isEmpty());
-            });
-        });
+        analyzeBtn.addClickListener(e -> runAiTask(analyzeBtn, progressBar,
+                () -> crisisAiUseCase.generateTacticalPlan(currentUser.getId()), plan -> {
+            currentPlan[0] = plan;
+            sitRep.setText(plan.getSituationSummary());
+            recGrid.setItems(plan.getRecommendations());
+            recGrid.setVisible(true);
+            applyBtn.setVisible(!plan.getRecommendations().isEmpty());
+        }));
 
         applyBtn.addClickListener(e -> {
             try {
@@ -1646,6 +1757,46 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         dialog.setHeaderTitle(isEdit ? "Edit Insiden" : "Tambah Insiden Baru");
         dialog.setWidth("min(600px, 95vw)");
 
+        CommonIncidentInputs common = createCommonIncidentInputs(existing);
+        HazardParamInputs params = createHazardParamInputs();
+        populateExistingIncidentFields(existing, common, params);
+
+        HorizontalLayout dynamicParams = new HorizontalLayout();
+        dynamicParams.setWidthFull();
+
+        Span formulaTitle = new Span("Pratinjau Perhitungan Indeks Bahaya");
+        formulaTitle.addClassName("crisis-formula-title");
+        Span formulaText = new Span();
+        formulaText.addClassName(CLASS_FORMULA_TEXT);
+        Div formulaScoreSlot = new Div();
+        formulaScoreSlot.addClassName("crisis-formula-score-row");
+        Div formulaBox = new Div(formulaTitle, formulaText, formulaScoreSlot);
+        formulaBox.addClassName("crisis-formula-box");
+
+        Runnable updateFormulaPreview = () -> refreshFormulaPreview(common.typeField().getValue(), params, formulaText, formulaScoreSlot);
+        Runnable syncDynamicFields = () -> syncIncidentParamFields(common.typeField().getValue(), dynamicParams, params, updateFormulaPreview);
+
+        syncDynamicFields.run();
+        attachIncidentParamListeners(common.typeField(), params, syncDynamicFields, updateFormulaPreview);
+
+        VerticalLayout aiAssistSection = buildIncidentAiAssistSection(isEdit, common, params, syncDynamicFields);
+        final String[] uploadedCover = {null};
+        Upload coverUpload = buildCoverUpload(uploadedCover);
+
+        Button saveBtn = new Button("Simpan", e -> saveIncidentFromDialog(existing, common, params, uploadedCover[0], dialog));
+        saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+
+        Button cancelBtn = new Button("Batal", e -> dialog.close());
+        dialog.add(new VerticalLayout(
+                aiAssistSection, common.typeField(), common.titleField(), common.locationField(), common.descField(),
+                common.affectedField(), dynamicParams, formulaBox, coverUpload
+        ));
+        dialog.getFooter().add(cancelBtn, saveBtn);
+        dialog.open();
+    }
+
+    private CommonIncidentInputs createCommonIncidentInputs(AbstractDisasterIncident existing) {
+        boolean isEdit = existing != null;
         ComboBox<IncidentType> typeField = new ComboBox<>("Jenis Bencana");
         typeField.setItems(IncidentType.values());
         typeField.setItemLabelGenerator(IncidentType::getLabel);
@@ -1663,107 +1814,119 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         affectedField.setMin(0);
         affectedField.setValue(0);
         affectedField.setWidthFull();
+        return new CommonIncidentInputs(typeField, titleField, locationField, descField, affectedField);
+    }
 
+    private HazardParamInputs createHazardParamInputs() {
         NumberField waterLevelField = new NumberField("Ketinggian Air (cm)");
         waterLevelField.setMin(0);
         waterLevelField.setValue(100.0);
+        waterLevelField.setValueChangeMode(ValueChangeMode.EAGER);
+
         NumberField floodedAreaField = new NumberField("Luas Genangan (km2)");
         floodedAreaField.setMin(0);
         floodedAreaField.setValue(5.0);
+        floodedAreaField.setValueChangeMode(ValueChangeMode.EAGER);
 
         NumberField magnitudeField = new NumberField("Magnitudo (SR 0-10)");
         magnitudeField.setMin(0);
         magnitudeField.setMax(10);
         magnitudeField.setValue(5.5);
+        magnitudeField.setValueChangeMode(ValueChangeMode.EAGER);
+
         NumberField depthField = new NumberField("Kedalaman (km)");
         depthField.setMin(1);
         depthField.setValue(10.0);
+        depthField.setValueChangeMode(ValueChangeMode.EAGER);
 
         NumberField windField = new NumberField("Kecepatan Angin (km/jam)");
         windField.setMin(0);
         windField.setValue(25.0);
+        windField.setValueChangeMode(ValueChangeMode.EAGER);
+
         IntegerField hotspotField = new IntegerField("Jumlah Titik Api");
         hotspotField.setMin(0);
         hotspotField.setValue(5);
-
-        waterLevelField.setValueChangeMode(ValueChangeMode.EAGER);
-        floodedAreaField.setValueChangeMode(ValueChangeMode.EAGER);
-        magnitudeField.setValueChangeMode(ValueChangeMode.EAGER);
-        depthField.setValueChangeMode(ValueChangeMode.EAGER);
-        windField.setValueChangeMode(ValueChangeMode.EAGER);
         hotspotField.setValueChangeMode(ValueChangeMode.EAGER);
 
-        HorizontalLayout dynamicParams = new HorizontalLayout();
-        dynamicParams.setWidthFull();
+        return new HazardParamInputs(waterLevelField, floodedAreaField, magnitudeField, depthField, windField, hotspotField);
+    }
 
-        Span formulaTitle = new Span("Pratinjau Perhitungan Indeks Bahaya");
-        formulaTitle.addClassName("crisis-formula-title");
-        Span formulaText = new Span();
-        formulaText.addClassName("crisis-formula-text");
-        Div formulaScoreSlot = new Div();
-        formulaScoreSlot.addClassName("crisis-formula-score-row");
-        Div formulaBox = new Div(formulaTitle, formulaText, formulaScoreSlot);
-        formulaBox.addClassName("crisis-formula-box");
-
-        Runnable updateFormulaPreview = () -> {
-            IncidentType selected = typeField.getValue();
-            double rawScore = switch (selected) {
-                case FLOOD -> (Math.max(0.0, safeDouble(waterLevelField.getValue())) / 300.0) * 6.0
-                        + (Math.max(0.0, safeDouble(floodedAreaField.getValue())) / 50.0) * 4.0;
-                case EARTHQUAKE -> (Math.min(10.0, Math.max(0.0, safeDouble(magnitudeField.getValue()))) * 1.15)
-                        - (Math.max(1.0, safeDouble(depthField.getValue())) / 100.0);
-                case WILDFIRE -> (Math.max(0, safeInt(hotspotField.getValue())) / 20.0) * 5.0
-                        + (Math.max(0.0, safeDouble(windField.getValue())) / 80.0) * 5.0;
-            };
-            double clamped = Math.round(Math.min(10.0, Math.max(0.0, rawScore)) * 100.0) / 100.0;
-            formulaText.setText("Rumus: " + presenter.incidentFormulaSummary(selected));
-            formulaScoreSlot.removeAll();
-            Span scoreLabel = new Span("Estimasi skor awal:");
-            scoreLabel.addClassName("crisis-formula-text");
-            formulaScoreSlot.add(
-                    scoreLabel,
-                    ViewStyles.badge(presenter.severityLabel(clamped), presenter.severityBadgeTheme(clamped))
-            );
-        };
-
-        Runnable syncDynamicFields = () -> {
-            dynamicParams.removeAll();
-            IncidentType selected = typeField.getValue();
-            if (selected == IncidentType.FLOOD) {
-                dynamicParams.add(waterLevelField, floodedAreaField);
-            } else if (selected == IncidentType.EARTHQUAKE) {
-                dynamicParams.add(magnitudeField, depthField);
-            } else {
-                dynamicParams.add(windField, hotspotField);
-            }
-            updateFormulaPreview.run();
-        };
-
-        if (isEdit) {
-            titleField.setValue(existing.getTitle());
-            locationField.setValue(existing.getLocation());
-            descField.setValue(existing.getDescription());
-            affectedField.setValue(existing.getAffectedPeople());
-            if (existing instanceof FloodIncident flood) {
-                waterLevelField.setValue(flood.getWaterLevelCm());
-                floodedAreaField.setValue(flood.getFloodedAreaSqKm());
-            } else if (existing instanceof EarthquakeIncident quake) {
-                magnitudeField.setValue(quake.getMagnitude());
-                depthField.setValue(quake.getDepthKm());
-            } else if (existing instanceof WildfireIncident fire) {
-                windField.setValue(fire.getWindSpeedKmh());
-                hotspotField.setValue(fire.getHotspotCount());
-            }
+    private static void populateExistingIncidentFields(AbstractDisasterIncident existing,
+                                                     CommonIncidentInputs common,
+                                                     HazardParamInputs params) {
+        if (existing == null) {
+            return;
         }
-        syncDynamicFields.run();
-        typeField.addValueChangeListener(e -> syncDynamicFields.run());
-        waterLevelField.addValueChangeListener(e -> updateFormulaPreview.run());
-        floodedAreaField.addValueChangeListener(e -> updateFormulaPreview.run());
-        magnitudeField.addValueChangeListener(e -> updateFormulaPreview.run());
-        depthField.addValueChangeListener(e -> updateFormulaPreview.run());
-        windField.addValueChangeListener(e -> updateFormulaPreview.run());
-        hotspotField.addValueChangeListener(e -> updateFormulaPreview.run());
+        common.titleField().setValue(existing.getTitle());
+        common.locationField().setValue(existing.getLocation());
+        common.descField().setValue(existing.getDescription());
+        common.affectedField().setValue(existing.getAffectedPeople());
+        if (existing instanceof FloodIncident flood) {
+            params.waterLevelField().setValue(flood.getWaterLevelCm());
+            params.floodedAreaField().setValue(flood.getFloodedAreaSqKm());
+        } else if (existing instanceof EarthquakeIncident quake) {
+            params.magnitudeField().setValue(quake.getMagnitude());
+            params.depthField().setValue(quake.getDepthKm());
+        } else if (existing instanceof WildfireIncident fire) {
+            params.windField().setValue(fire.getWindSpeedKmh());
+            params.hotspotField().setValue(fire.getHotspotCount());
+        }
+    }
 
+    private void refreshFormulaPreview(IncidentType selected, HazardParamInputs params,
+                                       Span formulaText, Div formulaScoreSlot) {
+        double rawScore = switch (selected) {
+            case FLOOD -> (Math.max(0.0, safeDouble(params.waterLevelField().getValue())) / 300.0) * 6.0
+                    + (Math.max(0.0, safeDouble(params.floodedAreaField().getValue())) / 50.0) * 4.0;
+            case EARTHQUAKE -> (Math.min(10.0, Math.max(0.0, safeDouble(params.magnitudeField().getValue()))) * 1.15)
+                    - (Math.max(1.0, safeDouble(params.depthField().getValue())) / 100.0);
+            case WILDFIRE -> (Math.max(0, safeInt(params.hotspotField().getValue())) / 20.0) * 5.0
+                    + (Math.max(0.0, safeDouble(params.windField().getValue())) / 80.0) * 5.0;
+        };
+        double clamped = Math.round(Math.min(10.0, Math.max(0.0, rawScore)) * 100.0) / 100.0;
+        formulaText.setText(FORMULA_PREFIX + presenter.incidentFormulaSummary(selected));
+        formulaScoreSlot.removeAll();
+        Span scoreLabel = new Span("Estimasi skor awal:");
+        scoreLabel.addClassName(CLASS_FORMULA_TEXT);
+        formulaScoreSlot.add(
+                scoreLabel,
+                ViewStyles.badge(presenter.severityLabel(clamped), presenter.severityBadgeTheme(clamped))
+        );
+    }
+
+    private static void syncIncidentParamFields(IncidentType selected,
+                                                HorizontalLayout dynamicParams,
+                                                HazardParamInputs params,
+                                                Runnable updateFormulaPreview) {
+        dynamicParams.removeAll();
+        if (selected == IncidentType.FLOOD) {
+            dynamicParams.add(params.waterLevelField(), params.floodedAreaField());
+        } else if (selected == IncidentType.EARTHQUAKE) {
+            dynamicParams.add(params.magnitudeField(), params.depthField());
+        } else {
+            dynamicParams.add(params.windField(), params.hotspotField());
+        }
+        updateFormulaPreview.run();
+    }
+
+    private static void attachIncidentParamListeners(ComboBox<IncidentType> typeField,
+                                                     HazardParamInputs params,
+                                                     Runnable syncDynamicFields,
+                                                     Runnable updateFormulaPreview) {
+        typeField.addValueChangeListener(e -> syncDynamicFields.run());
+        params.waterLevelField().addValueChangeListener(e -> updateFormulaPreview.run());
+        params.floodedAreaField().addValueChangeListener(e -> updateFormulaPreview.run());
+        params.magnitudeField().addValueChangeListener(e -> updateFormulaPreview.run());
+        params.depthField().addValueChangeListener(e -> updateFormulaPreview.run());
+        params.windField().addValueChangeListener(e -> updateFormulaPreview.run());
+        params.hotspotField().addValueChangeListener(e -> updateFormulaPreview.run());
+    }
+
+    private VerticalLayout buildIncidentAiAssistSection(boolean isEdit,
+                                                        CommonIncidentInputs common,
+                                                        HazardParamInputs params,
+                                                        Runnable syncDynamicFields) {
         TextField aiQuickPrompt = new TextField("Isi otomatis dengan AI (opsional)");
         aiQuickPrompt.setPlaceholder("Misal: Banjir bandang di Balige setinggi 190 cm");
         aiQuickPrompt.setWidthFull();
@@ -1772,34 +1935,44 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         ProgressBar aiFillProgress = new ProgressBar();
         aiFillProgress.setIndeterminate(true);
         aiFillProgress.setVisible(false);
-        aiFillBtn.addClickListener(e -> {
-            runAiTask(aiFillBtn, aiFillProgress,
-                    () -> crisisAiUseCase.generatePreview(aiQuickPrompt.getValue()), candidates -> {
-                AiGeneratedIncident first = candidates.getFirst();
-                if (!isEdit) {
-                    typeField.setValue(first.getIncidentType());
-                }
-                titleField.setValue(first.getTitle());
-                locationField.setValue(first.getLocation());
-                descField.setValue(first.getDescription());
-                affectedField.setValue(first.getAffectedPeople());
-                waterLevelField.setValue(first.getWaterLevelCm());
-                floodedAreaField.setValue(first.getFloodedAreaSqKm());
-                magnitudeField.setValue(first.getMagnitude());
-                depthField.setValue(first.getDepthKm());
-                windField.setValue(first.getWindSpeedKmh());
-                hotspotField.setValue(first.getHotspotCount());
-                syncDynamicFields.run();
-                ViewStyles.notifyInfo("Form diisi otomatis oleh AI. Silakan tinjau lalu klik Simpan.");
-            });
-        });
+        aiFillBtn.addClickListener(e -> runAiTask(aiFillBtn, aiFillProgress,
+                () -> crisisAiUseCase.generatePreview(aiQuickPrompt.getValue()), candidates -> {
+            AiGeneratedIncident first = candidates.getFirst();
+            applyAiCandidateToForm(first, isEdit, common, params);
+            syncDynamicFields.run();
+            ViewStyles.notifyInfo("Form diisi otomatis oleh AI. Silakan tinjau lalu klik Simpan.");
+        }));
         HorizontalLayout aiAssistRow = new HorizontalLayout(aiQuickPrompt, aiFillBtn);
         aiAssistRow.setWidthFull();
         aiAssistRow.setAlignItems(Alignment.END);
         aiAssistRow.expand(aiQuickPrompt);
-        aiAssistRow.setVisible(!isEdit);
 
-        final String[] uploadedCover = {null};
+        VerticalLayout section = new VerticalLayout(aiAssistRow, aiFillProgress);
+        section.setPadding(false);
+        section.setSpacing(false);
+        section.setWidthFull();
+        section.setVisible(!isEdit);
+        return section;
+    }
+
+    private static void applyAiCandidateToForm(AiGeneratedIncident first, boolean isEdit,
+                                               CommonIncidentInputs common, HazardParamInputs params) {
+        if (!isEdit) {
+            common.typeField().setValue(first.getIncidentType());
+        }
+        common.titleField().setValue(first.getTitle());
+        common.locationField().setValue(first.getLocation());
+        common.descField().setValue(first.getDescription());
+        common.affectedField().setValue(first.getAffectedPeople());
+        params.waterLevelField().setValue(first.getWaterLevelCm());
+        params.floodedAreaField().setValue(first.getFloodedAreaSqKm());
+        params.magnitudeField().setValue(first.getMagnitude());
+        params.depthField().setValue(first.getDepthKm());
+        params.windField().setValue(first.getWindSpeedKmh());
+        params.hotspotField().setValue(first.getHotspotCount());
+    }
+
+    private Upload buildCoverUpload(String[] uploadedCover) {
         Upload coverUpload = new Upload(UploadHandler.inMemory((metadata, data) -> {
             try {
                 uploadedCover[0] = fileStorage.storeImage("incidents", metadata.contentType(), data);
@@ -1812,61 +1985,78 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         coverUpload.setMaxFiles(1);
         coverUpload.setMaxFileSize((int) FileStorage.MAX_FILE_SIZE_BYTES);
         coverUpload.setDropAllowed(false);
+        return coverUpload;
+    }
 
-        Button saveBtn = new Button("Simpan", e -> {
-            try {
-                int affected = affectedField.getValue() == null ? 0 : affectedField.getValue();
-                IncidentType type = typeField.getValue();
-                if (!isEdit) {
-                    switch (type) {
-                        case FLOOD -> crisisUseCase.reportFlood(
-                                currentUser.getId(), titleField.getValue(), descField.getValue(),
-                                locationField.getValue(), affected, uploadedCover[0],
-                                safeDouble(waterLevelField.getValue()), safeDouble(floodedAreaField.getValue()));
-                        case EARTHQUAKE -> crisisUseCase.reportEarthquake(
-                                currentUser.getId(), titleField.getValue(), descField.getValue(),
-                                locationField.getValue(), affected, uploadedCover[0],
-                                safeDouble(magnitudeField.getValue()), safeDouble(depthField.getValue()));
-                        case WILDFIRE -> crisisUseCase.reportWildfire(
-                                currentUser.getId(), titleField.getValue(), descField.getValue(),
-                                locationField.getValue(), affected, uploadedCover[0],
-                                safeDouble(windField.getValue()), safeInt(hotspotField.getValue()));
-                    }
-                    ViewStyles.notifySuccess("Insiden baru berhasil disimpan.");
-                } else {
-                    switch (type) {
-                        case FLOOD -> crisisUseCase.updateFlood(
-                                currentUser.getId(), existing.getId(), titleField.getValue(), descField.getValue(),
-                                locationField.getValue(), affected, uploadedCover[0],
-                                safeDouble(waterLevelField.getValue()), safeDouble(floodedAreaField.getValue()));
-                        case EARTHQUAKE -> crisisUseCase.updateEarthquake(
-                                currentUser.getId(), existing.getId(), titleField.getValue(), descField.getValue(),
-                                locationField.getValue(), affected, uploadedCover[0],
-                                safeDouble(magnitudeField.getValue()), safeDouble(depthField.getValue()));
-                        case WILDFIRE -> crisisUseCase.updateWildfire(
-                                currentUser.getId(), existing.getId(), titleField.getValue(), descField.getValue(),
-                                locationField.getValue(), affected, uploadedCover[0],
-                                safeDouble(windField.getValue()), safeInt(hotspotField.getValue()));
-                    }
-                    if (uploadedCover[0] != null && existing.getCoverImagePath() != null
-                            && !existing.getCoverImagePath().equals(uploadedCover[0])) {
-                        deleteCoverQuietly(existing.getCoverImagePath());
-                    }
-                    ViewStyles.notifySuccess("Insiden berhasil diperbarui.");
-                }
-                dialog.close();
-                refreshData();
-            } catch (DomainException ex) {
-                ViewStyles.notifyError(ex.getMessage());
+    private void saveIncidentFromDialog(AbstractDisasterIncident existing,
+                                        CommonIncidentInputs common,
+                                        HazardParamInputs params,
+                                        String uploadedCoverPath,
+                                        Dialog dialog) {
+        try {
+            int affected = common.affectedField().getValue() == null ? 0 : common.affectedField().getValue();
+            IncidentDetails details = new IncidentDetails(
+                    common.titleField().getValue(),
+                    common.descField().getValue(),
+                    common.locationField().getValue(),
+                    affected,
+                    uploadedCoverPath
+            );
+            IncidentType type = common.typeField().getValue();
+            if (existing == null) {
+                createIncidentFromForm(type, details, params);
+                ViewStyles.notifySuccess("Insiden baru berhasil disimpan.");
+            } else {
+                updateIncidentFromForm(existing.getId(), type, details, params);
+                cleanupReplacedCover(existing.getCoverImagePath(), uploadedCoverPath);
+                ViewStyles.notifySuccess("Insiden berhasil diperbarui.");
             }
-        });
-        saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
+            dialog.close();
+            refreshData();
+        } catch (DomainException ex) {
+            ViewStyles.notifyError(ex.getMessage());
+        }
+    }
 
-        Button cancelBtn = new Button("Batal", e -> dialog.close());
-        dialog.add(new VerticalLayout(aiAssistRow, aiFillProgress, typeField, titleField, locationField, descField,
-                affectedField, dynamicParams, formulaBox, coverUpload));
-        dialog.getFooter().add(cancelBtn, saveBtn);
-        dialog.open();
+    private void createIncidentFromForm(IncidentType type, IncidentDetails details, HazardParamInputs params) {
+        switch (type) {
+            case FLOOD -> crisisUseCase.reportFlood(
+                    currentUser.getId(), details,
+                    safeDouble(params.waterLevelField().getValue()),
+                    safeDouble(params.floodedAreaField().getValue()));
+            case EARTHQUAKE -> crisisUseCase.reportEarthquake(
+                    currentUser.getId(), details,
+                    safeDouble(params.magnitudeField().getValue()),
+                    safeDouble(params.depthField().getValue()));
+            case WILDFIRE -> crisisUseCase.reportWildfire(
+                    currentUser.getId(), details,
+                    safeDouble(params.windField().getValue()),
+                    safeInt(params.hotspotField().getValue()));
+        }
+    }
+
+    private void updateIncidentFromForm(String incidentId, IncidentType type,
+                                        IncidentDetails details, HazardParamInputs params) {
+        switch (type) {
+            case FLOOD -> crisisUseCase.updateFlood(
+                    currentUser.getId(), incidentId, details,
+                    safeDouble(params.waterLevelField().getValue()),
+                    safeDouble(params.floodedAreaField().getValue()));
+            case EARTHQUAKE -> crisisUseCase.updateEarthquake(
+                    currentUser.getId(), incidentId, details,
+                    safeDouble(params.magnitudeField().getValue()),
+                    safeDouble(params.depthField().getValue()));
+            case WILDFIRE -> crisisUseCase.updateWildfire(
+                    currentUser.getId(), incidentId, details,
+                    safeDouble(params.windField().getValue()),
+                    safeInt(params.hotspotField().getValue()));
+        }
+    }
+
+    private void cleanupReplacedCover(String oldCover, String uploadedCoverPath) {
+        if (uploadedCoverPath != null && oldCover != null && !oldCover.equals(uploadedCoverPath)) {
+            deleteCoverQuietly(oldCover);
+        }
     }
 
     private Grid<AiGeneratedIncident> buildIncidentPreviewGrid() {
@@ -1888,7 +2078,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     private HorizontalLayout promptChipsRow(TextArea target, String... samples) {
         HorizontalLayout row = new HorizontalLayout();
         row.setSpacing(true);
-        row.getStyle().set("flex-wrap", "wrap");
+        row.getStyle().set(STYLE_FLEX_WRAP, CSS_WRAP);
         for (String sample : samples) {
             Button chip = new Button(sample, e -> target.setValue(sample));
             chip.addClassName("crisis-prompt-chip");

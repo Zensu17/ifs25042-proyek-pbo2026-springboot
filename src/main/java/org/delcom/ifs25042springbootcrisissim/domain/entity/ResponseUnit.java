@@ -74,8 +74,7 @@ public abstract class ResponseUnit {
     }
 
     public void markStandby() {
-        this.status = UnitStatus.STANDBY;
-        this.assignedIncidentId = null;
+        recall();
     }
 
     public void updateDetails(String unitName, int capacity) {

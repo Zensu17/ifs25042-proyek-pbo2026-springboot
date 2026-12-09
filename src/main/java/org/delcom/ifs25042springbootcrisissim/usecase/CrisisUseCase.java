@@ -3,6 +3,7 @@ package org.delcom.ifs25042springbootcrisissim.usecase;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AbstractDisasterIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.EarthquakeIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentDetails;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEvent;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEventType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatus;
@@ -44,65 +45,59 @@ public class CrisisUseCase {
         this.eventRepository = Objects.requireNonNull(eventRepository, "eventRepository wajib diisi");
     }
 
-    public FloodIncident reportFlood(String userId, String title, String description, String location,
-                                     int affectedPeople, String coverImagePath,
+    public FloodIncident reportFlood(String userId, IncidentDetails details,
                                      double waterLevelCm, double floodedAreaSqKm) {
-        FloodIncident incident = new FloodIncident(userId, title, description, location,
-                affectedPeople, coverImagePath, waterLevelCm, floodedAreaSqKm);
+        FloodIncident incident = new FloodIncident(userId, details, waterLevelCm, floodedAreaSqKm);
         return saveCreatedIncident(userId, incident);
     }
 
-    public EarthquakeIncident reportEarthquake(String userId, String title, String description, String location,
-                                               int affectedPeople, String coverImagePath,
+    public EarthquakeIncident reportEarthquake(String userId, IncidentDetails details,
                                                double magnitude, double depthKm) {
-        EarthquakeIncident incident = new EarthquakeIncident(userId, title, description, location,
-                affectedPeople, coverImagePath, magnitude, depthKm);
+        EarthquakeIncident incident = new EarthquakeIncident(userId, details, magnitude, depthKm);
         return saveCreatedIncident(userId, incident);
     }
 
-    public WildfireIncident reportWildfire(String userId, String title, String description, String location,
-                                           int affectedPeople, String coverImagePath,
+    public WildfireIncident reportWildfire(String userId, IncidentDetails details,
                                            double windSpeedKmh, int hotspotCount) {
-        WildfireIncident incident = new WildfireIncident(userId, title, description, location,
-                affectedPeople, coverImagePath, windSpeedKmh, hotspotCount);
+        WildfireIncident incident = new WildfireIncident(userId, details, windSpeedKmh, hotspotCount);
         return saveCreatedIncident(userId, incident);
     }
 
-    public FloodIncident updateFlood(String userId, String incidentId, String title, String description,
-                                     String location, int affectedPeople, String coverImagePath,
+    public FloodIncident updateFlood(String userId, String incidentId, IncidentDetails details,
                                      double waterLevelCm, double floodedAreaSqKm) {
         AbstractDisasterIncident existing = requireOwnedIncident(userId, incidentId);
         if (!(existing instanceof FloodIncident flood)) {
             throw new ValidationException("Tipe insiden tidak sesuai untuk pembaruan banjir.");
         }
-        String resolvedCover = coverImagePath != null ? coverImagePath : flood.getCoverImagePath();
-        flood.updateCommonFields(title, description, location, affectedPeople, resolvedCover);
+        String resolvedCover = details.coverImagePath() != null ? details.coverImagePath() : flood.getCoverImagePath();
+        flood.updateCommonFields(details.title(), details.description(), details.location(),
+                details.affectedPeople(), resolvedCover);
         flood.updateFloodParameters(waterLevelCm, floodedAreaSqKm);
         return saveUpdatedIncident(userId, flood);
     }
 
-    public EarthquakeIncident updateEarthquake(String userId, String incidentId, String title, String description,
-                                               String location, int affectedPeople, String coverImagePath,
+    public EarthquakeIncident updateEarthquake(String userId, String incidentId, IncidentDetails details,
                                                double magnitude, double depthKm) {
         AbstractDisasterIncident existing = requireOwnedIncident(userId, incidentId);
         if (!(existing instanceof EarthquakeIncident quake)) {
             throw new ValidationException("Tipe insiden tidak sesuai untuk pembaruan gempa bumi.");
         }
-        String resolvedCover = coverImagePath != null ? coverImagePath : quake.getCoverImagePath();
-        quake.updateCommonFields(title, description, location, affectedPeople, resolvedCover);
+        String resolvedCover = details.coverImagePath() != null ? details.coverImagePath() : quake.getCoverImagePath();
+        quake.updateCommonFields(details.title(), details.description(), details.location(),
+                details.affectedPeople(), resolvedCover);
         quake.updateEarthquakeParameters(magnitude, depthKm);
         return saveUpdatedIncident(userId, quake);
     }
 
-    public WildfireIncident updateWildfire(String userId, String incidentId, String title, String description,
-                                           String location, int affectedPeople, String coverImagePath,
+    public WildfireIncident updateWildfire(String userId, String incidentId, IncidentDetails details,
                                            double windSpeedKmh, int hotspotCount) {
         AbstractDisasterIncident existing = requireOwnedIncident(userId, incidentId);
         if (!(existing instanceof WildfireIncident fire)) {
             throw new ValidationException("Tipe insiden tidak sesuai untuk pembaruan kebakaran hutan.");
         }
-        String resolvedCover = coverImagePath != null ? coverImagePath : fire.getCoverImagePath();
-        fire.updateCommonFields(title, description, location, affectedPeople, resolvedCover);
+        String resolvedCover = details.coverImagePath() != null ? details.coverImagePath() : fire.getCoverImagePath();
+        fire.updateCommonFields(details.title(), details.description(), details.location(),
+                details.affectedPeople(), resolvedCover);
         fire.updateWildfireParameters(windSpeedKmh, hotspotCount);
         return saveUpdatedIncident(userId, fire);
     }
@@ -338,7 +333,7 @@ public class CrisisUseCase {
     }
 
     private static void simulateSingleTick(AbstractDisasterIncident incident, List<ResponseUnit> deployedUnits) {
-        boolean hasLogistics = deployedUnits.stream().anyMatch(u -> u instanceof LogisticsConvoy);
+        boolean hasLogistics = deployedUnits.stream().anyMatch(LogisticsConvoy.class::isInstance);
         int previousAffected = incident.getAffectedPeople();
         double scoreBefore = incident.getSeverityScore();
         double baseIndexBefore = incident.calculateSeverityIndex();

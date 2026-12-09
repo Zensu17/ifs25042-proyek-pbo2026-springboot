@@ -12,6 +12,7 @@ import java.util.UUID;
 public class FileStorage {
 
     public static final long MAX_FILE_SIZE_BYTES = 5L * 1024L * 1024L;
+    private static final String UPLOADS_PREFIX = "/uploads/";
     private static final Map<String, String> ALLOWED_MIME_EXTENSIONS = Map.of(
             "image/jpeg", ".jpg",
             "image/png", ".png",
@@ -47,17 +48,17 @@ public class FileStorage {
         try {
             Files.createDirectories(targetDir);
             Files.write(targetFile, content);
-            return "/uploads/" + safeFolder + "/" + fileName;
+            return UPLOADS_PREFIX + safeFolder + "/" + fileName;
         } catch (IOException ex) {
             throw new DomainException("Gagal menyimpan file gambar: " + ex.getMessage(), ex);
         }
     }
 
     public void delete(String publicPath) {
-        if (publicPath == null || !publicPath.startsWith("/uploads/")) {
+        if (publicPath == null || !publicPath.startsWith(UPLOADS_PREFIX)) {
             return;
         }
-        String relative = publicPath.substring("/uploads/".length());
+        String relative = publicPath.substring(UPLOADS_PREFIX.length());
         Path resolved = uploadRoot.resolve(relative).normalize();
         if (!resolved.startsWith(uploadRoot)) {
             throw new ValidationException("Path file tidak valid.");

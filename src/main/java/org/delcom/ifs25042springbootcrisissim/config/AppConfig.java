@@ -35,6 +35,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class AppConfig implements WebMvcConfigurer {
 
+    private static final String MEMORY_CONNECTION = "memory";
+
     @Value("${app.upload-dir:uploads}")
     private String uploadDir = "uploads";
 
@@ -47,7 +49,7 @@ public class AppConfig implements WebMvcConfigurer {
             @Value("${app.db.username:postgres}") String username,
             @Value("${app.db.password:postgres}") String password
     ) {
-        if ("memory".equalsIgnoreCase(connectionType)) {
+        if (MEMORY_CONNECTION.equalsIgnoreCase(connectionType)) {
             return null;
         }
         String jdbcUrl;
@@ -72,7 +74,7 @@ public class AppConfig implements WebMvcConfigurer {
             @Value("${app.db.connection:pgsql}") String connectionType,
             ObjectProvider<JdbcHelper> jdbcHelperProvider
     ) {
-        if ("memory".equalsIgnoreCase(connectionType)) {
+        if (MEMORY_CONNECTION.equalsIgnoreCase(connectionType)) {
             return new UserRepository();
         }
         return new JdbcUserRepository(jdbcHelperProvider.getObject());
@@ -83,7 +85,7 @@ public class AppConfig implements WebMvcConfigurer {
             @Value("${app.db.connection:pgsql}") String connectionType,
             ObjectProvider<JdbcHelper> jdbcHelperProvider
     ) {
-        if ("memory".equalsIgnoreCase(connectionType)) {
+        if (MEMORY_CONNECTION.equalsIgnoreCase(connectionType)) {
             return new IncidentRepository();
         }
         return new JdbcIncidentRepository(jdbcHelperProvider.getObject());
@@ -94,7 +96,7 @@ public class AppConfig implements WebMvcConfigurer {
             @Value("${app.db.connection:pgsql}") String connectionType,
             ObjectProvider<JdbcHelper> jdbcHelperProvider
     ) {
-        if ("memory".equalsIgnoreCase(connectionType)) {
+        if (MEMORY_CONNECTION.equalsIgnoreCase(connectionType)) {
             return new IncidentEventRepository();
         }
         return new JdbcIncidentEventRepository(jdbcHelperProvider.getObject());
@@ -105,7 +107,7 @@ public class AppConfig implements WebMvcConfigurer {
             @Value("${app.db.connection:pgsql}") String connectionType,
             ObjectProvider<JdbcHelper> jdbcHelperProvider
     ) {
-        if ("memory".equalsIgnoreCase(connectionType)) {
+        if (MEMORY_CONNECTION.equalsIgnoreCase(connectionType)) {
             return new ResponseUnitRepository();
         }
         return new JdbcResponseUnitRepository(jdbcHelperProvider.getObject());

@@ -5,6 +5,7 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.AiCrisisScenario;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiTacticalPlan;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentHazardMetrics;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.ResponseUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
@@ -35,6 +36,7 @@ import java.util.Objects;
 public class OpenAiCrisisService implements ICrisisAiService {
 
     private static final int MAX_GENERATED_ITEMS = 10;
+    private static final String FIELD_CONTENT = "content";
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final String targetUrl;
@@ -155,8 +157,8 @@ public class OpenAiCrisisService implements ICrisisAiService {
         payload.put("model", model);
         payload.put("temperature", 0.3);
         payload.put("messages", List.of(
-                Map.of("role", "system", "content", systemPrompt),
-                Map.of("role", "user", "content", userPrompt)
+                Map.of("role", "system", FIELD_CONTENT, systemPrompt),
+                Map.of("role", "user", FIELD_CONTENT, userPrompt)
         ));
 
         String requestBody = OBJECT_MAPPER.writeValueAsString(payload);
@@ -192,7 +194,7 @@ public class OpenAiCrisisService implements ICrisisAiService {
             if (!choices.isArray() || choices.isEmpty()) {
                 throw new DomainException("Respons AI tidak memiliki pilihan jawaban (choices).");
             }
-            String content = choices.path(0).path("message").path("content").asText("");
+            String content = choices.path(0).path("message").path(FIELD_CONTENT).asText("");
             if (content.isBlank()) {
                 throw new DomainException("Respons AI kosong.");
             }
@@ -267,7 +269,7 @@ public class OpenAiCrisisService implements ICrisisAiService {
 
             results.add(new AiGeneratedIncident(
                     type, title, description, location, affected,
-                    waterLevel, floodedArea, magnitude, depth, windSpeed, hotspots
+                    new IncidentHazardMetrics(waterLevel, floodedArea, magnitude, depth, windSpeed, hotspots)
             ));
         }
         return results;

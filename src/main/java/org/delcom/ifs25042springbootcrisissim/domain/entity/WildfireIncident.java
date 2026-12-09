@@ -2,28 +2,23 @@ package org.delcom.ifs25042springbootcrisissim.domain.entity;
 
 import org.delcom.ifs25042springbootcrisissim.domain.exception.ValidationException;
 
-import java.time.Instant;
-
 public class WildfireIncident extends AbstractDisasterIncident {
 
     private double windSpeedKmh;
     private int hotspotCount;
 
-    public WildfireIncident(String userId, String title, String description, String location,
-                            int affectedPeople, String coverImagePath,
+    public WildfireIncident(String userId, IncidentDetails details,
                             double windSpeedKmh, int hotspotCount) {
-        super(userId, title, description, location, affectedPeople, coverImagePath);
+        super(userId, details);
         validateWildfireParams(windSpeedKmh, hotspotCount);
         this.windSpeedKmh = windSpeedKmh;
         this.hotspotCount = hotspotCount;
         recalculateSeverity();
     }
 
-    public WildfireIncident(String id, String userId, String title, String description, String location,
-                            IncidentStatus status, int affectedPeople, double severityScore,
-                            String coverImagePath, Instant createdAt,
+    public WildfireIncident(IncidentSnapshot snapshot,
                             double windSpeedKmh, int hotspotCount) {
-        super(id, userId, title, description, location, status, affectedPeople, severityScore, coverImagePath, createdAt);
+        super(snapshot);
         validateWildfireParams(windSpeedKmh, hotspotCount);
         this.windSpeedKmh = windSpeedKmh;
         this.hotspotCount = hotspotCount;

@@ -14,6 +14,7 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiTacticalPlan;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.EarthquakeIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentDetails;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEvent;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentEventType;
@@ -22,7 +23,6 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentTypeFilter;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.LogisticsConvoy;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.MedicalTeam;
-import org.delcom.ifs25042springbootcrisissim.domain.entity.ResponseUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.Role;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.SearchAndRescueUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.SortOption;
@@ -87,8 +87,8 @@ class AdapterTest {
         assertEquals(1, userRepo.findAll().size());
 
         IncidentRepository incRepo = new IncidentRepository();
-        FloodIncident flood = new FloodIncident(u1.getId(), "Banjir", "D", "L", 10, null, 100, 10);
-        FloodIncident floodOther = new FloodIncident("other-user", "Lain", "D", "L", 5, null, 50, 2);
+        FloodIncident flood = new FloodIncident(u1.getId(), new IncidentDetails("Banjir", "D", "L", 10, null), 100, 10);
+        FloodIncident floodOther = new FloodIncident("other-user", new IncidentDetails("Lain", "D", "L", 5, null), 50, 2);
         incRepo.saveAll(List.of(flood, floodOther));
         assertEquals(1, incRepo.findByUserId(
                 u1.getId(), IncidentStatusFilter.ALL, IncidentTypeFilter.ALL, SortOption.NEWEST_FIRST).size());
@@ -151,9 +151,9 @@ class AdapterTest {
         assertEquals(0L, empty.totalIncidents());
         assertEquals(0.0, empty.averageSeverity());
 
-        FloodIncident flood = new FloodIncident("u1", "Banjir", "D", "L", 100, null, 300, 50);
-        EarthquakeIncident quake = new EarthquakeIncident("u1", "Gempa", "D", "L", 50, null, 4.0, 10);
-        WildfireIncident fire = new WildfireIncident("u1", "Api", "D", "L", 20, null, 10, 2);
+        FloodIncident flood = new FloodIncident("u1", new IncidentDetails("Banjir", "D", "L", 100, null), 300, 50);
+        EarthquakeIncident quake = new EarthquakeIncident("u1", new IncidentDetails("Gempa", "D", "L", 50, null), 4.0, 10);
+        WildfireIncident fire = new WildfireIncident("u1", new IncidentDetails("Api", "D", "L", 20, null), 10, 2);
         fire.contain();
 
         MedicalTeam med = new MedicalTeam("u1", "M1", 5);
@@ -227,9 +227,9 @@ class AdapterTest {
         assertEquals(1, ai.generateIncidents("titik api hutan").size());
         assertEquals(IncidentType.FLOOD, ai.generateIncidents("banjir bandang").getFirst().getIncidentType());
 
-        FloodIncident flood = new FloodIncident("u1", "Banjir", "D", "L", 10, null, 100, 10);
-        EarthquakeIncident quake = new EarthquakeIncident("u1", "Gempa", "D", "L", 10, null, 6, 10);
-        WildfireIncident fire = new WildfireIncident("u1", "Api", "D", "L", 10, null, 30, 5);
+        FloodIncident flood = new FloodIncident("u1", new IncidentDetails("Banjir", "D", "L", 10, null), 100, 10);
+        EarthquakeIncident quake = new EarthquakeIncident("u1", new IncidentDetails("Gempa", "D", "L", 10, null), 6, 10);
+        WildfireIncident fire = new WildfireIncident("u1", new IncidentDetails("Api", "D", "L", 10, null), 30, 5);
 
         SearchAndRescueUnit sar = new SearchAndRescueUnit("u1", "SAR-1", 5);
         MedicalTeam med = new MedicalTeam("u1", "Med-1", 5);
@@ -240,7 +240,8 @@ class AdapterTest {
         assertEquals(3, plan.getRecommendations().size());
 
         // Also cover generic Incident fallback branch in buildRationale via anonymous subclass
-        AbstractDisasterIncident custom = new AbstractDisasterIncident("u1", "Custom", "D", "L", 1, null) {
+        AbstractDisasterIncident custom = new AbstractDisasterIncident(
+                "u1", new IncidentDetails("Custom", "D", "L", 1, null)) {
             @Override
             public IncidentType getIncidentType() {
                 return IncidentType.FLOOD;
@@ -253,6 +254,7 @@ class AdapterTest {
 
             @Override
             public void simulateHourlyProgression() {
+                // No-op: test stub only exercises fallback branch.
             }
         };
         AiTacticalPlan customPlan = ai.recommendDeployments(List.of(custom), List.of(med));
@@ -291,10 +293,10 @@ class AdapterTest {
         String blankOpMd = exporter.toSituationReportMarkdown("  ", List.of(), List.of());
         assertTrue(blankOpMd.contains("Operator: -"));
 
-        FloodIncident f1 = new FloodIncident("u1", "Banjir, Besar", "D", "Medan", 120, null, 180, 15);
-        EarthquakeIncident q1 = new EarthquakeIncident("u1", "Gempa\rToba", "D", "Toba", 50, null, 6.1, 12);
-        WildfireIncident w1 = new WildfireIncident("u1", "Api \"Hutan\"", "D", "Riau", 30, null, 20, 4);
-        WildfireIncident w2 = new WildfireIncident("u1", "Api\nBaris", "D", "Jambi", 20, null, 15, 2);
+        FloodIncident f1 = new FloodIncident("u1", new IncidentDetails("Banjir, Besar", "D", "Medan", 120, null), 180, 15);
+        EarthquakeIncident q1 = new EarthquakeIncident("u1", new IncidentDetails("Gempa\rToba", "D", "Toba", 50, null), 6.1, 12);
+        WildfireIncident w1 = new WildfireIncident("u1", new IncidentDetails("Api \"Hutan\"", "D", "Riau", 30, null), 20, 4);
+        WildfireIncident w2 = new WildfireIncident("u1", new IncidentDetails("Api\nBaris", "D", "Jambi", 20, null), 15, 2);
         MedicalTeam med = new MedicalTeam("u1", "Med-1", 8);
         med.deployTo(f1.getId());
         SearchAndRescueUnit sar = new SearchAndRescueUnit("u1", "SAR-1", 5);

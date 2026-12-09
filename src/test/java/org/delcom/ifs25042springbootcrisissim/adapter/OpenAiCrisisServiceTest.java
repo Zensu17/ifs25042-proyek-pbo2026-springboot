@@ -7,6 +7,7 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiTacticalPlan;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentDetails;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.MedicalTeam;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
@@ -133,7 +134,7 @@ class OpenAiCrisisServiceTest {
 
         OpenAiCrisisService service = new OpenAiCrisisService(baseUrl, "k", "m");
         AiTacticalPlan plan = service.recommendDeployments(
-                List.of(new FloodIncident("user1", "Banjir", "D", "L", 10, null, 100, 10)),
+                List.of(new FloodIncident("user1", new IncidentDetails("Banjir", "D", "L", 10, null), 100, 10)),
                 List.of(new MedicalTeam("user1", "Med-1", 5))
         );
         assertEquals("Prioritas utama banjir", plan.getSituationSummary());
@@ -254,7 +255,7 @@ class OpenAiCrisisServiceTest {
         assertThrows(DomainException.class, () -> service.generateFullScenario("bad"));
 
         // Action checklist SOP: valid (with blank & >8 items cap), non-array, empty, invalid json
-        FloodIncident flood = new FloodIncident("u1", "Banjir", "D", "L", 50, null, 150, 10);
+        FloodIncident flood = new FloodIncident("u1", new IncidentDetails("Banjir", "D", "L", 50, null), 150, 10);
         responseBody.set("{\"choices\":[{\"message\":{\"content\":\"{\\\"checklist\\\":["
                 + "\\\" \\\",\\\"S1\\\",\\\"S2\\\",\\\"S3\\\",\\\"S4\\\",\\\"S5\\\",\\\"S6\\\",\\\"S7\\\",\\\"S8\\\",\\\"S9\\\"]}\"}}]}");
         List<String> steps = service.generateActionChecklist(flood);

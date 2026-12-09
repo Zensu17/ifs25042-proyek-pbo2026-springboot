@@ -14,7 +14,6 @@ import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.router.BeforeEnterEvent;
@@ -27,6 +26,10 @@ import org.delcom.ifs25042springbootcrisissim.usecase.UserUseCase;
 public class MainLayout extends AppLayout implements BeforeEnterObserver {
 
     private static final String ARIA_LABEL = "aria-label";
+    private static final String STYLE_FONT_SIZE = "font-size";
+    private static final String STYLE_FONT_WEIGHT = "font-weight";
+    private static final String ATTR_TITLE = "title";
+    private static final String CLASS_DRAWER_FLOW_STEP = "crisis-drawer-flow-step";
 
     private final UserUseCase userUseCase;
     private final HorizontalLayout userBar = new HorizontalLayout();
@@ -50,15 +53,15 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         H1 brand = new H1("CrisisSim");
         brand.getStyle()
                 .set("font-family", "var(--crisis-font-display)")
-                .set("font-size", "1.1rem")
+                .set(STYLE_FONT_SIZE, "1.1rem")
                 .set("margin", "0")
-                .set("font-weight", "700")
+                .set(STYLE_FONT_WEIGHT, "700")
                 .set("color", "var(--crisis-heading)");
 
         RouterLink brandLink = new RouterLink(CommandCenterView.class);
         brandLink.add(logo, brand);
         brandLink.addClassName("crisis-brand-link");
-        brandLink.getElement().setAttribute("title", "Kembali ke Beranda Insiden");
+        brandLink.getElement().setAttribute(ATTR_TITLE, "Kembali ke Beranda Insiden");
 
         Span deskLabel = new Span("Posko Simulasi Bencana");
         deskLabel.addClassName("crisis-brand-sub");
@@ -86,12 +89,12 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         drawerLogo.setWidth("26px");
         drawerLogo.setHeight("26px");
         Span drawerTitle = new Span("Menu Utama");
-        drawerTitle.getStyle().set("font-weight", "700").set("font-size", "0.92rem");
+        drawerTitle.getStyle().set(STYLE_FONT_WEIGHT, "700").set(STYLE_FONT_SIZE, "0.92rem");
 
         RouterLink menuHomeLink = new RouterLink(CommandCenterView.class);
         menuHomeLink.add(drawerLogo, drawerTitle);
         menuHomeLink.addClassName("crisis-drawer-home-link");
-        menuHomeLink.getElement().setAttribute("title", "Kembali ke Menu Utama (Beranda Insiden)");
+        menuHomeLink.getElement().setAttribute(ATTR_TITLE, "Kembali ke Menu Utama (Beranda Insiden)");
 
         opsNav.setWidthFull();
         opsNav.getElement().setAttribute(ARIA_LABEL, "Navigasi operasional");
@@ -107,11 +110,11 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
         Span flowTitle = new Span("Alur Cepat");
         flowTitle.addClassName("crisis-drawer-flow-title");
         Span flowStep1 = new Span("1. Catat atau muat insiden");
-        flowStep1.addClassName("crisis-drawer-flow-step");
+        flowStep1.addClassName(CLASS_DRAWER_FLOW_STEP);
         Span flowStep2 = new Span("2. Tugaskan unit Siaga");
-        flowStep2.addClassName("crisis-drawer-flow-step");
+        flowStep2.addClassName(CLASS_DRAWER_FLOW_STEP);
         Span flowStep3 = new Span("3. Jalankan simulasi & ekspor");
-        flowStep3.addClassName("crisis-drawer-flow-step");
+        flowStep3.addClassName(CLASS_DRAWER_FLOW_STEP);
         Div drawerFlow = new Div(flowTitle, flowStep1, flowStep2, flowStep3);
         drawerFlow.addClassName("crisis-drawer-flow");
 
@@ -138,11 +141,11 @@ public class MainLayout extends AppLayout implements BeforeEnterObserver {
             avatar.setImage(currentUser.getAvatarPath());
         }
         Span nameLabel = new Span(currentUser.getFullName());
-        nameLabel.getStyle().set("font-weight", "600").set("font-size", "0.9rem");
+        nameLabel.getStyle().set(STYLE_FONT_WEIGHT, "600").set(STYLE_FONT_SIZE, "0.9rem");
         RouterLink profileLink = new RouterLink(ProfileView.class);
         profileLink.add(avatar, nameLabel);
         profileLink.addClassName("crisis-user-link");
-        profileLink.getElement().setAttribute("title", "Buka Profil Saya");
+        profileLink.getElement().setAttribute(ATTR_TITLE, "Buka Profil Saya");
 
         Span roleBadge = ViewStyles.badge(
                 currentUser.getRole().name(),

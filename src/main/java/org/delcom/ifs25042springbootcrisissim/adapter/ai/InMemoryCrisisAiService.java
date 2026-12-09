@@ -7,6 +7,7 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.AiGeneratedUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.AiTacticalPlan;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.EarthquakeIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.FloodIncident;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentHazardMetrics;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.IncidentType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.ResponseUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
@@ -21,6 +22,8 @@ import java.util.Locale;
  * Deterministic AI stub used in unit tests and as safe fallback when OpenAI credentials are unconfigured.
  */
 public class InMemoryCrisisAiService implements ICrisisAiService {
+
+    private static final String AFFECTED_PEOPLE_SUFFIX = " warga terdampak.";
 
     @Override
     public List<AiGeneratedIncident> generateIncidents(String prompt) {
@@ -115,7 +118,7 @@ public class InMemoryCrisisAiService implements ICrisisAiService {
                             + (int) flood.getWaterLevelCm() + " cm.",
                     "Kerahkan Tim SAR dengan perahu karet ke titik genangan utama seluas "
                             + flood.getFloodedAreaSqKm() + " km2.",
-                    "Dirikan posko kesehatan dan suplai air bersih untuk " + flood.getAffectedPeople() + " warga terdampak.",
+                    "Dirikan posko kesehatan dan suplai air bersih untuk " + flood.getAffectedPeople() + AFFECTED_PEOPLE_SUFFIX,
                     "Pantau debit hulu sungai tiap 1 jam dan siapkan jalur pengungsian cadangan."
             );
         }
@@ -123,7 +126,7 @@ public class InMemoryCrisisAiService implements ICrisisAiService {
             return List.of(
                     "Lakukan penyisiran bangunan retak di " + quake.getLocation()
                             + " pascagempa magnitudo " + quake.getMagnitude() + " SR.",
-                    "Siagakan Tim Medis untuk triase darurat " + quake.getAffectedPeople() + " warga terdampak.",
+                    "Siagakan Tim Medis untuk triase darurat " + quake.getAffectedPeople() + AFFECTED_PEOPLE_SUFFIX,
                     "Buka area evakuasi terbuka aman dari potensi gempa susulan (kedalaman " + quake.getDepthKm() + " km).",
                     "Distribusikan logistik tenda, penerangan darurat, dan komunikasi satelit."
             );
@@ -132,7 +135,7 @@ public class InMemoryCrisisAiService implements ICrisisAiService {
         return List.of(
                 "Buat sekat bakar di sisi arah angin (" + fire.getWindSpeedKmh() + " km/jam) di " + fire.getLocation() + ".",
                 "Prioritaskan pemadaman terfokus pada " + fire.getHotspotCount() + " titik api aktif.",
-                "Distribusikan masker N95 dan posko medis pernapasan untuk " + fire.getAffectedPeople() + " warga terdampak.",
+                "Distribusikan masker N95 dan posko medis pernapasan untuk " + fire.getAffectedPeople() + AFFECTED_PEOPLE_SUFFIX,
                 "Koordinasikan konvoi pasokan air serta pemantauan titik panas setiap jam."
         );
     }
@@ -171,12 +174,7 @@ public class InMemoryCrisisAiService implements ICrisisAiService {
                 "Skenario banjir simulasi AI berdasarkan arahan: " + safeSnippet(prompt),
                 "Kawasan Hilir & Permukiman",
                 240,
-                175.0,
-                12.5,
-                1.0,
-                1.0,
-                0.0,
-                0
+                new IncidentHazardMetrics(175.0, 12.5, 1.0, 1.0, 0.0, 0)
         );
     }
 
@@ -187,12 +185,7 @@ public class InMemoryCrisisAiService implements ICrisisAiService {
                 "Skenario gempa bumi simulasi AI berdasarkan arahan: " + safeSnippet(prompt),
                 "Wilayah Patahan Aktif",
                 410,
-                0.0,
-                0.0,
-                6.4,
-                14.0,
-                0.0,
-                0
+                new IncidentHazardMetrics(0.0, 0.0, 6.4, 14.0, 0.0, 0)
         );
     }
 
@@ -203,12 +196,7 @@ public class InMemoryCrisisAiService implements ICrisisAiService {
                 "Skenario kebakaran hutan simulasi AI berdasarkan arahan: " + safeSnippet(prompt),
                 "Kawasan Hutan Lindung",
                 125,
-                0.0,
-                0.0,
-                1.0,
-                1.0,
-                42.0,
-                11
+                new IncidentHazardMetrics(0.0, 0.0, 1.0, 1.0, 42.0, 11)
         );
     }
 

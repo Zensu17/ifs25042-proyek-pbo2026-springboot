@@ -9,12 +9,12 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
-public class InMemoryRepository<T, ID> implements IRepository<T, ID> {
+public class InMemoryRepository<T, K> implements IRepository<T, K> {
 
-    private final Map<ID, T> store = new ConcurrentHashMap<>();
-    private final Function<T, ID> idExtractor;
+    private final Map<K, T> store = new ConcurrentHashMap<>();
+    private final Function<T, K> idExtractor;
 
-    public InMemoryRepository(Function<T, ID> idExtractor) {
+    public InMemoryRepository(Function<T, K> idExtractor) {
         this.idExtractor = idExtractor;
     }
 
@@ -25,7 +25,7 @@ public class InMemoryRepository<T, ID> implements IRepository<T, ID> {
     }
 
     @Override
-    public Optional<T> findById(ID id) {
+    public Optional<T> findById(K id) {
         if (id == null) {
             return Optional.empty();
         }
@@ -38,7 +38,7 @@ public class InMemoryRepository<T, ID> implements IRepository<T, ID> {
     }
 
     @Override
-    public void deleteById(ID id) {
+    public void deleteById(K id) {
         if (id != null) {
             store.remove(id);
         }
