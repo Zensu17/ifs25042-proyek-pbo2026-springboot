@@ -34,7 +34,7 @@ public class LoadingIndicatorInitListener implements VaadinServiceInitListener {
         }
         for (Element link : head.select("link[rel=stylesheet]")) {
             String href = link.attr(ATTR_HREF);
-            boolean isBlockingTarget = href.contains("lumo.css") || href.contains("styles.css");
+            boolean isBlockingTarget = href.contains("lumo/") || href.contains("styles.css");
             if (!isBlockingTarget || MEDIA_PRINT.equals(link.attr(ATTR_MEDIA))) {
                 continue;
             }
