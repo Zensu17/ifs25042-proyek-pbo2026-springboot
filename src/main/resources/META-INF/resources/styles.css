@@ -146,6 +146,17 @@ vaadin-number-field::part(label) {
   color: var(--crisis-heading);
 }
 
+vaadin-password-field-button[slot="reveal"] {
+  min-width: 28px;
+  min-height: 28px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 vaadin-grid {
   border: 2px solid var(--crisis-border);
   border-radius: 8px;

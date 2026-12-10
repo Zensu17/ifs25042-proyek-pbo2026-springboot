@@ -6,6 +6,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
+import com.vaadin.flow.component.html.Main;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -20,11 +21,13 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.ResponseUnit;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.SortOption;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
+import org.delcom.ifs25042springbootcrisissim.domain.entity.User;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.WildfireIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.exception.DomainException;
 import org.delcom.ifs25042springbootcrisissim.framework.auth.AuthSession;
 import org.delcom.ifs25042springbootcrisissim.usecase.CrisisUseCase;
 import org.delcom.ifs25042springbootcrisissim.usecase.DeploymentUseCase;
+import org.delcom.ifs25042springbootcrisissim.usecase.UserUseCase;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -168,6 +171,65 @@ final class ViewActions {
     static void redirectIfAuthenticated(BeforeEnterEvent event) {
         if (AuthSession.isAuthenticated()) {
             event.forwardTo(CommandCenterView.class);
+        }
+    }
+
+    static Main createPageContainer(VerticalLayout view) {
+        view.setPadding(false);
+        view.setSpacing(false);
+        view.setWidthFull();
+        Main container = new Main();
+        container.addClassName("crisis-page-container");
+        return container;
+    }
+
+    static List<AbstractDisasterIncident> listAllUserIncidents(String userId, CrisisUseCase crisisUseCase) {
+        return crisisUseCase.listUserIncidents(
+                userId, IncidentStatusFilter.ALL, IncidentTypeFilter.ALL, SortOption.NEWEST_FIRST
+        );
+    }
+
+    static void onAuthenticatedEnter(BeforeEnterEvent event,
+                                     UserUseCase userUseCase,
+                                     Consumer<User> userSetter,
+                                     Runnable onAuthenticated) {
+        User user = AuthSession.getCurrentUser(userUseCase).orElse(null);
+        if (user == null) {
+            event.rerouteTo(LoginView.class);
+            return;
+        }
+        userSetter.accept(user);
+        onAuthenticated.run();
+    }
+
+    static void seedSampleFleetWithFeedback(String userId,
+                                            DeploymentUseCase deploymentUseCase,
+                                            Runnable onSuccess,
+                                            String successMessage) {
+        try {
+            seedSampleFleet(userId, deploymentUseCase);
+            onSuccess.run();
+            ViewStyles.notifySuccess(successMessage);
+        } catch (DomainException ex) {
+            ViewStyles.notifyError(ex.getMessage());
+        }
+    }
+
+    static void autoDeployStandbyWithFeedback(String userId,
+                                              CrisisUseCase crisisUseCase,
+                                              DeploymentUseCase deploymentUseCase,
+                                              Runnable onSuccess,
+                                              String emptyMessage) {
+        try {
+            int deployed = deployStandbyUnitsByPriority(userId, crisisUseCase, deploymentUseCase);
+            onSuccess.run();
+            if (deployed == 0) {
+                ViewStyles.notifyInfo(emptyMessage);
+            } else {
+                ViewStyles.notifySuccess(deployed + " unit Siaga otomatis ditugaskan ke insiden prioritas.");
+            }
+        } catch (DomainException ex) {
+            ViewStyles.notifyError(ex.getMessage());
         }
     }
 }

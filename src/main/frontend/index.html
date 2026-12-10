@@ -70,7 +70,7 @@
         if (link.media === 'all') continue;
         link.addEventListener('load', () => {
           link.media = 'all';
-          syncAccessibility();
+          requestAnimationFrame(() => requestAnimationFrame(syncAccessibility));
         }, { once: true });
         link.addEventListener('error', () => {
           link.dataset.deferredError = 'true';

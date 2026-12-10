@@ -5,7 +5,81 @@ import { Plugin, UserConfigFn } from 'vite';
 import { overrideVaadinConfig } from './vite.generated';
 
 const CRITICAL_CHUNK_RE =
-  /^VAADIN\/build\/(generated-flow-imports|FlowClient|FlowBootstrap|ApplicationConnection|markdown-helpers)-.+\.js$/;
+  /^VAADIN\/build\/(generated-flow-imports|FlowClient|FlowBootstrap|ApplicationConnection)-.+\.js$/;
+
+const DASHBOARD_VIRTUAL_ID = 'virtual:crisissim-dashboard-components';
+const RESOLVED_DASHBOARD_VIRTUAL_ID = '\0crisissim-dashboard-components.js';
+
+const UNUSED_FLOW_IMPORTS = [
+  '@vaadin/tooltip/src/vaadin-tooltip.js',
+  '@vaadin/multi-select-combo-box/src/vaadin-multi-select-combo-box.js',
+  '@vaadin/grid/src/vaadin-grid-column-group.js',
+  '@vaadin/context-menu/src/vaadin-context-menu.js',
+  'Frontend/generated/jar-resources/vaadin-context-menu/contextMenuConnector.ts',
+  'Frontend/generated/jar-resources/vaadin-context-menu/contextMenuTargetConnector.ts',
+] as const;
+
+const DASHBOARD_FLOW_IMPORTS = [
+  '@vaadin/app-layout/src/vaadin-app-layout.js',
+  '@vaadin/app-layout/src/vaadin-drawer-toggle.js',
+  '@vaadin/side-nav/src/vaadin-side-nav.js',
+  '@vaadin/side-nav/src/vaadin-side-nav-item.js',
+  '@vaadin/avatar/src/vaadin-avatar.js',
+  '@vaadin/dialog/src/vaadin-dialog.js',
+  '@vaadin/combo-box/src/vaadin-combo-box.js',
+  'Frontend/generated/jar-resources/vaadin-combo-box/comboBoxConnector.ts',
+  '@vaadin/component-base/src/debounce.js',
+  '@vaadin/component-base/src/async.js',
+  '@vaadin/combo-box/src/vaadin-combo-box-placeholder.js',
+  '@vaadin/combo-box/src/vaadin-combo-box-data-provider-mixin.js',
+  '@vaadin/grid/src/vaadin-grid.js',
+  '@vaadin/grid/src/vaadin-grid-column.js',
+  '@vaadin/grid/src/vaadin-grid-sorter.js',
+  '@vaadin/checkbox/src/vaadin-checkbox.js',
+  'Frontend/generated/jar-resources/vaadin-grid/gridConnector.ts',
+  '@vaadin/component-base/src/dom-utils.js',
+  '@vaadin/grid/src/vaadin-grid-active-item-mixin.js',
+  'Frontend/generated/jar-resources/vaadin-grid/vaadin-grid-flow-selection-column.ts',
+  '@vaadin/grid/src/vaadin-grid-data-provider-mixin.js',
+  '@vaadin/grid/src/vaadin-grid-mixin.js',
+  'Frontend/generated/jar-resources/lit-renderer.ts',
+  'lit/directives/live.js',
+  '@vaadin/component-base/src/gestures.js',
+  '@vaadin/tabs/src/vaadin-tab.js',
+  '@vaadin/tabs/src/vaadin-tabs.js',
+  '@vaadin/text-area/src/vaadin-text-area.js',
+  '@vaadin/integer-field/src/vaadin-integer-field.js',
+  '@vaadin/number-field/src/vaadin-number-field.js',
+  '@vaadin/upload/src/vaadin-upload.js',
+  'Frontend/generated/jar-resources/vaadin-upload/uploadManagerConnector.ts',
+  '@vaadin/upload/vaadin-upload-manager.js',
+] as const;
+
+const REMOVED_FROM_MAIN_ENTRY = new Set<string>([
+  ...UNUSED_FLOW_IMPORTS,
+  ...DASHBOARD_FLOW_IMPORTS,
+]);
+
+const DASHBOARD_LAZY_LOADER_JS = `
+let _dashboardPromise = null;
+const _loadDashboard = () => (_dashboardPromise ||= import('${DASHBOARD_VIRTUAL_ID}'));
+const _isAuthPath = () => /^\\/(login|register)\\/?$/.test(window.location.pathname);
+if (!_isAuthPath()) {
+  await _loadDashboard();
+} else {
+  const _warmDashboard = () => {
+    _loadDashboard();
+    window.removeEventListener('focusin', _warmDashboard, true);
+    window.removeEventListener('pointerdown', _warmDashboard, true);
+    window.removeEventListener('keydown', _warmDashboard, true);
+    window.removeEventListener('popstate', _warmDashboard);
+  };
+  window.addEventListener('focusin', _warmDashboard, { capture: true, passive: true });
+  window.addEventListener('pointerdown', _warmDashboard, { capture: true, passive: true });
+  window.addEventListener('keydown', _warmDashboard, { capture: true, passive: true });
+  window.addEventListener('popstate', _warmDashboard, { passive: true });
+}
+`;
 
 const collectJavaFiles = (dir: string, out: string[]): void => {
   if (!fs.existsSync(dir)) {
@@ -91,6 +165,55 @@ const pruneVaadinIconsetPlugin = (): Plugin => ({
   },
 });
 
+const optimizeFlowImportsPlugin = (): Plugin => ({
+  name: 'crisissim-optimize-flow-imports',
+  resolveId(source) {
+    if (source === DASHBOARD_VIRTUAL_ID) {
+      return RESOLVED_DASHBOARD_VIRTUAL_ID;
+    }
+    return null;
+  },
+  load(id) {
+    if (id === RESOLVED_DASHBOARD_VIRTUAL_ID) {
+      return DASHBOARD_FLOW_IMPORTS.map((spec) => `import '${spec}';`).join('\n') + '\n';
+    }
+    return null;
+  },
+  transform(code, id) {
+    if (!id.replace(/\\/g, '/').endsWith('generated/flow/generated-flow-imports.js')) {
+      return null;
+    }
+    const s = new MagicString(code);
+    let changed = false;
+    const importRe = /^import\s+['"]([^'"]+)['"];\s*\r?\n?/gm;
+    for (const m of code.matchAll(importRe)) {
+      if (REMOVED_FROM_MAIN_ENTRY.has(m[1])) {
+        const start = m.index ?? 0;
+        s.remove(start, start + m[0].length);
+        changed = true;
+      }
+    }
+    const pendingReturn = 'return Promise.all(pending);';
+    const retIdx = code.indexOf(pendingReturn);
+    if (retIdx !== -1) {
+      s.overwrite(
+        retIdx,
+        retIdx + pendingReturn.length,
+        'if (!_isAuthPath()) { pending.push(_loadDashboard()); }\n  return Promise.all(pending);'
+      );
+      changed = true;
+    }
+    if (!changed) {
+      return null;
+    }
+    s.append(DASHBOARD_LAZY_LOADER_JS);
+    return {
+      code: s.toString(),
+      map: s.generateMap({ hires: true }),
+    };
+  },
+});
+
 const preloadCriticalChunksPlugin = (): Plugin => ({
   name: 'crisissim-preload-critical-chunks',
   transformIndexHtml: {
@@ -122,7 +245,7 @@ const customConfig: UserConfigFn = () => ({
       },
     },
   },
-  plugins: [pruneVaadinIconsetPlugin(), preloadCriticalChunksPlugin()],
+  plugins: [optimizeFlowImportsPlugin(), pruneVaadinIconsetPlugin(), preloadCriticalChunksPlugin()],
 });
 
 export default overrideVaadinConfig(customConfig);

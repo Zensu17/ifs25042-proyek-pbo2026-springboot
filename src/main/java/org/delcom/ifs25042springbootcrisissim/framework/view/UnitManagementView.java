@@ -33,7 +33,6 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.User;
 import org.delcom.ifs25042springbootcrisissim.domain.exception.DomainException;
-import org.delcom.ifs25042springbootcrisissim.framework.auth.AuthSession;
 import org.delcom.ifs25042springbootcrisissim.usecase.CrisisAiUseCase;
 import org.delcom.ifs25042springbootcrisissim.usecase.CrisisUseCase;
 import org.delcom.ifs25042springbootcrisissim.usecase.DeploymentUseCase;
@@ -94,12 +93,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         this.crisisAiUseCase = crisisAiUseCase;
         this.presenter = presenter;
 
-        setPadding(false);
-        setSpacing(false);
-        setWidthFull();
-
-        Main container = new Main();
-        container.addClassName("crisis-page-container");
+        Main container = ViewActions.createPageContainer(this);
 
         Button createBtn = new Button("Tambah Unit", VaadinIcon.PLUS.create(), e -> openUnitDialog(null));
         createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -600,20 +594,15 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        currentUser = AuthSession.getCurrentUser(userUseCase).orElse(null);
-        if (currentUser == null) {
-            event.rerouteTo(LoginView.class);
-            return;
-        }
-        refreshData();
+        ViewActions.onAuthenticatedEnter(event, userUseCase, user -> currentUser = user, this::refreshData);
     }
 
     private void refreshData() {
         if (currentUser == null) {
             return;
         }
-        List<AbstractDisasterIncident> incidents = crisisUseCase.listUserIncidents(
-                currentUser.getId(), IncidentStatusFilter.ALL, IncidentTypeFilter.ALL, SortOption.NEWEST_FIRST
+        List<AbstractDisasterIncident> incidents = ViewActions.listAllUserIncidents(
+                currentUser.getId(), crisisUseCase
         );
         incidentTitleById.clear();
         incidents.forEach(inc -> incidentTitleById.putIfAbsent(inc.getId(), inc.getTitle()));
@@ -675,29 +664,22 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
     }
 
     private void seedSampleFleet() {
-        try {
-            ViewActions.seedSampleFleet(currentUser.getId(), deploymentUseCase);
-            refreshData();
-            ViewStyles.notifySuccess("3 unit respon contoh berhasil ditambahkan dan siap bertugas.");
-        } catch (DomainException ex) {
-            ViewStyles.notifyError(ex.getMessage());
-        }
+        ViewActions.seedSampleFleetWithFeedback(
+                currentUser.getId(),
+                deploymentUseCase,
+                this::refreshData,
+                "3 unit respon contoh berhasil ditambahkan dan siap bertugas."
+        );
     }
 
     private void autoDeployStandbyUnits() {
-        try {
-            int deployed = ViewActions.deployStandbyUnitsByPriority(
-                    currentUser.getId(), crisisUseCase, deploymentUseCase
-            );
-            refreshData();
-            if (deployed == 0) {
-                ViewStyles.notifyInfo("Tidak ada insiden aktif yang membutuhkan unit baru.");
-            } else {
-                ViewStyles.notifySuccess(deployed + " unit Siaga otomatis ditugaskan ke insiden prioritas.");
-            }
-        } catch (DomainException ex) {
-            ViewStyles.notifyError(ex.getMessage());
-        }
+        ViewActions.autoDeployStandbyWithFeedback(
+                currentUser.getId(),
+                crisisUseCase,
+                deploymentUseCase,
+                this::refreshData,
+                "Tidak ada insiden aktif yang membutuhkan unit baru."
+        );
     }
 
     private void updateSelectionBar() {

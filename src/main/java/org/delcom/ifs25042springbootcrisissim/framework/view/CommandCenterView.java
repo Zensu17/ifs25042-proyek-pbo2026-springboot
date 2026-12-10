@@ -57,7 +57,6 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.User;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.WildfireIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.exception.DomainException;
-import org.delcom.ifs25042springbootcrisissim.framework.auth.AuthSession;
 import org.delcom.ifs25042springbootcrisissim.usecase.CrisisAiUseCase;
 import org.delcom.ifs25042springbootcrisissim.usecase.CrisisUseCase;
 import org.delcom.ifs25042springbootcrisissim.usecase.DeploymentUseCase;
@@ -193,12 +192,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         this.reportExporter = reportExporter;
         this.fileStorage = fileStorage;
 
-        setPadding(false);
-        setSpacing(false);
-        setWidthFull();
-
-        Main container = new Main();
-        container.addClassName("crisis-page-container");
+        Main container = ViewActions.createPageContainer(this);
 
         Button createBtn = new Button(LABEL_CREATE_INCIDENT, VaadinIcon.PLUS.create(), e -> openIncidentDialog(null));
         createBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
@@ -526,12 +520,7 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        currentUser = AuthSession.getCurrentUser(userUseCase).orElse(null);
-        if (currentUser == null) {
-            event.rerouteTo(LoginView.class);
-            return;
-        }
-        refreshData();
+        ViewActions.onAuthenticatedEnter(event, userUseCase, user -> currentUser = user, this::refreshData);
     }
 
     private void refreshData() {
@@ -544,8 +533,8 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
                 typeFilter.getValue(),
                 sortSelect.getValue()
         );
-        List<AbstractDisasterIncident> allIncidents = crisisUseCase.listUserIncidents(
-                currentUser.getId(), IncidentStatusFilter.ALL, IncidentTypeFilter.ALL, SortOption.NEWEST_FIRST
+        List<AbstractDisasterIncident> allIncidents = ViewActions.listAllUserIncidents(
+                currentUser.getId(), crisisUseCase
         );
         List<ResponseUnit> allUnits = deploymentUseCase.listUserUnits(currentUser.getId());
 
@@ -899,7 +888,9 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     private void seedReadyToSimulateDemo() {
         try {
             seedSampleIncidentsAndUnits();
-            int assigned = deployStandbyByPriority();
+            int assigned = ViewActions.deployStandbyUnitsByPriority(
+                    currentUser.getId(), crisisUseCase, deploymentUseCase
+            );
             refreshData();
             ViewStyles.notifySuccess("3 insiden & " + assigned + " unit contoh dimuat dan otomatis ditugaskan. Siap disimulasikan.");
         } catch (DomainException ex) {
@@ -908,33 +899,22 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     }
 
     private void autoDispatchStandbyUnits() {
-        try {
-            int deployedCount = deployStandbyByPriority();
-            refreshData();
-            if (deployedCount == 0) {
-                ViewStyles.notifyInfo("Semua insiden aktif sudah memiliki unit atau belum ada unit Siaga.");
-            } else {
-                ViewStyles.notifySuccess(deployedCount + " unit Siaga otomatis ditugaskan ke insiden prioritas.");
-            }
-        } catch (DomainException ex) {
-            ViewStyles.notifyError(ex.getMessage());
-        }
-    }
-
-    private int deployStandbyByPriority() {
-        return ViewActions.deployStandbyUnitsByPriority(
-                currentUser.getId(), crisisUseCase, deploymentUseCase
+        ViewActions.autoDeployStandbyWithFeedback(
+                currentUser.getId(),
+                crisisUseCase,
+                deploymentUseCase,
+                this::refreshData,
+                "Semua insiden aktif sudah memiliki unit atau belum ada unit Siaga."
         );
     }
 
     private void seedSampleUnitsOnly() {
-        try {
-            ViewActions.seedSampleFleet(currentUser.getId(), deploymentUseCase);
-            refreshData();
-            ViewStyles.notifySuccess("3 unit respon contoh siap ditugaskan ke insiden aktif.");
-        } catch (DomainException ex) {
-            ViewStyles.notifyError(ex.getMessage());
-        }
+        ViewActions.seedSampleFleetWithFeedback(
+                currentUser.getId(),
+                deploymentUseCase,
+                this::refreshData,
+                "3 unit respon contoh siap ditugaskan ke insiden aktif."
+        );
     }
 
     private void deleteCoverQuietly(String path) {

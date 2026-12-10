@@ -18,7 +18,6 @@ spring:
 vaadin:
   launch-browser: false
   brotli: true
-  eager-server-load: true
   react:
     enable: false
 
