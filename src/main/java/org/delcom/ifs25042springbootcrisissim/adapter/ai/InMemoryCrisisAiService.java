@@ -17,6 +17,7 @@ import org.delcom.ifs25042springbootcrisissim.domain.repository.ICrisisAiService
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 
 /**
  * Deterministic AI stub used in unit tests and as safe fallback when OpenAI credentials are unconfigured.
@@ -24,6 +25,12 @@ import java.util.Locale;
 public class InMemoryCrisisAiService implements ICrisisAiService {
 
     private static final String AFFECTED_PEOPLE_SUFFIX = " warga terdampak.";
+    private static final List<String> SIMULATION_TAGLINES = List.of(
+            "Mode simulasi darurat aktif.",
+            "Mode latihan koordinasi posko aktif.",
+            "Mode evaluasi skenario bencana aktif."
+    );
+    private final Random simulationRandom = new Random();
 
     @Override
     public List<AiGeneratedIncident> generateIncidents(String prompt) {
@@ -80,9 +87,10 @@ public class InMemoryCrisisAiService implements ICrisisAiService {
         List<AiGeneratedIncident> incidents = generateIncidents(prompt);
         List<AiGeneratedUnit> units = generateUnits(prompt);
         String title = "Skenario Terpadu: " + safeSnippet(prompt);
+        String tagline = SIMULATION_TAGLINES.get(simulationRandom.nextInt(SIMULATION_TAGLINES.size()));
         String briefing = String.format(
-                "AI menyiapkan %d skenario insiden bencana dan %d unit respon yang siap diterjunkan.",
-                incidents.size(), units.size()
+                "AI menyiapkan %d skenario insiden bencana dan %d unit respon yang siap diterjunkan. %s",
+                incidents.size(), units.size(), tagline
         );
         return new AiCrisisScenario(title, briefing, incidents, units);
     }

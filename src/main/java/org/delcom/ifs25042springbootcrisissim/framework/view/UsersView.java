@@ -9,7 +9,6 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
@@ -50,12 +49,8 @@ public class UsersView extends VerticalLayout implements BeforeEnterObserver {
                 "Pantau operator atau hapus akun operator yang tidak aktif (ADMIN)."
         );
 
-        searchField.setPlaceholder("Cari username atau nama lengkap...");
-        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
-        searchField.setClearButtonVisible(true);
+        ViewActions.configureSearchField(searchField, "Cari username atau nama lengkap...", this::applyFilter);
         searchField.setWidthFull();
-        searchField.setValueChangeMode(ValueChangeMode.EAGER);
-        searchField.addValueChangeListener(e -> applyFilter());
 
         GridStyles.apply(userGrid);
         userGrid.addComponentColumn(user -> {

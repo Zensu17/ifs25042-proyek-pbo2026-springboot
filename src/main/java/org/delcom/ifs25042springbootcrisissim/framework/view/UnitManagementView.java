@@ -17,7 +17,6 @@ import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.textfield.IntegerField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
 import com.vaadin.flow.router.PageTitle;
@@ -33,7 +32,6 @@ import org.delcom.ifs25042springbootcrisissim.domain.entity.SortOption;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitStatus;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.UnitType;
 import org.delcom.ifs25042springbootcrisissim.domain.entity.User;
-import org.delcom.ifs25042springbootcrisissim.domain.entity.WildfireIncident;
 import org.delcom.ifs25042springbootcrisissim.domain.exception.DomainException;
 import org.delcom.ifs25042springbootcrisissim.framework.auth.AuthSession;
 import org.delcom.ifs25042springbootcrisissim.usecase.CrisisAiUseCase;
@@ -42,7 +40,6 @@ import org.delcom.ifs25042springbootcrisissim.usecase.DeploymentUseCase;
 import org.delcom.ifs25042springbootcrisissim.usecase.UserUseCase;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -159,35 +156,12 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
     }
 
     private <T> void runAiTask(Button triggerBtn, ProgressBar progressBar, Supplier<T> operation, Consumer<T> onSuccess) {
-        UI ui = getUI().orElse(null);
-        if (ui == null) {
-            return;
-        }
-        if (triggerBtn != null) {
-            triggerBtn.setEnabled(false);
-        }
-        progressBar.setVisible(true);
-        UiBackgroundTask.submit(ui, operation, onSuccess, failure -> {
-            if (failure instanceof DomainException domainException) {
-                ViewStyles.notifyError(domainException.getMessage());
-            } else {
-                ViewStyles.notifyError("Terjadi kesalahan saat memproses AI. Silakan coba lagi.");
-            }
-        }, () -> {
-            progressBar.setVisible(false);
-            if (triggerBtn != null) {
-                triggerBtn.setEnabled(true);
-            }
-        });
+        ViewActions.runAiTask(this, triggerBtn, progressBar, operation, onSuccess);
     }
 
     private void configureFilters() {
-        searchField.setPlaceholder("Ketik nama unit...");
-        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
-        searchField.setClearButtonVisible(true);
+        ViewActions.configureSearchField(searchField, "Ketik nama unit...", this::refreshData);
         searchField.setMinWidth("240px");
-        searchField.setValueChangeMode(ValueChangeMode.EAGER);
-        searchField.addValueChangeListener(e -> refreshData());
 
         statusFilter.setItems(FILTER_ALL, UnitStatus.STANDBY.getLabel(), UnitStatus.DEPLOYED.getLabel(), UnitStatus.MAINTENANCE.getLabel());
         statusFilter.setValue(FILTER_ALL);
@@ -505,15 +479,10 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
                 generateBtn,
                 progressBar,
                 () -> crisisAiUseCase.generateUnitPreview(promptArea.getValue()),
-                generated -> {
-                    candidates.clear();
-                    candidates.addAll(generated);
-                    previewGrid.setItems(candidates);
-                    previewGrid.asMultiSelect().select(candidates);
-                    previewGrid.setVisible(true);
-                    saveBtn.setVisible(!candidates.isEmpty());
-                    ViewStyles.notifyInfo("Pratinjau siap: " + candidates.size() + " kandidat unit.");
-                }
+                generated -> ViewActions.populateAiPreviewGrid(
+                        candidates, generated, previewGrid, saveBtn,
+                        "Pratinjau siap: " + generated.size() + " kandidat unit."
+                )
         ));
 
         saveBtn.addClickListener(e -> ViewStyles.runSafely(() -> {
@@ -707,9 +676,7 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
 
     private void seedSampleFleet() {
         try {
-            deploymentUseCase.createUnit(currentUser.getId(), UnitType.SAR, "Tim SAR Danau Toba", 14);
-            deploymentUseCase.createUnit(currentUser.getId(), UnitType.MEDICAL, "Tim Medis RSU Tarutung", 16);
-            deploymentUseCase.createUnit(currentUser.getId(), UnitType.LOGISTICS, "Konvoi Logistik Sumatera", 22);
+            ViewActions.seedSampleFleet(currentUser.getId(), deploymentUseCase);
             refreshData();
             ViewStyles.notifySuccess("3 unit respon contoh berhasil ditambahkan dan siap bertugas.");
         } catch (DomainException ex) {
@@ -719,32 +686,9 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
 
     private void autoDeployStandbyUnits() {
         try {
-            List<AbstractDisasterIncident> incidents = crisisUseCase.listUserIncidents(
-                    currentUser.getId(), IncidentStatusFilter.ALL, IncidentTypeFilter.ALL, SortOption.NEWEST_FIRST
+            int deployed = ViewActions.deployStandbyUnitsByPriority(
+                    currentUser.getId(), crisisUseCase, deploymentUseCase
             );
-            List<ResponseUnit> units = deploymentUseCase.listUserUnits(currentUser.getId());
-            Set<String> coveredIncidentIds = units.stream()
-                    .filter(u -> u.getStatus() == UnitStatus.DEPLOYED && u.getAssignedIncidentId() != null)
-                    .map(ResponseUnit::getAssignedIncidentId)
-                    .collect(Collectors.toSet());
-            List<AbstractDisasterIncident> uncovered = incidents.stream()
-                    .filter(AbstractDisasterIncident::isOpen)
-                    .filter(i -> !coveredIncidentIds.contains(i.getId()))
-                    .sorted(Comparator.comparingDouble(AbstractDisasterIncident::getSeverityScore).reversed())
-                    .toList();
-            List<ResponseUnit> standbyPool = units.stream()
-                    .filter(u -> u.getStatus() == UnitStatus.STANDBY)
-                    .collect(Collectors.toCollection(ArrayList::new));
-            int deployed = 0;
-            for (AbstractDisasterIncident incident : uncovered) {
-                if (standbyPool.isEmpty()) {
-                    break;
-                }
-                ResponseUnit chosen = pickBestStandbyUnit(incident, standbyPool);
-                standbyPool.remove(chosen);
-                deploymentUseCase.deployUnit(currentUser.getId(), chosen.getId(), incident.getId());
-                deployed++;
-            }
             refreshData();
             if (deployed == 0) {
                 ViewStyles.notifyInfo("Tidak ada insiden aktif yang membutuhkan unit baru.");
@@ -754,20 +698,6 @@ public class UnitManagementView extends VerticalLayout implements BeforeEnterObs
         } catch (DomainException ex) {
             ViewStyles.notifyError(ex.getMessage());
         }
-    }
-
-    private static ResponseUnit pickBestStandbyUnit(AbstractDisasterIncident incident, List<ResponseUnit> pool) {
-        List<UnitType> preferredOrder = incident instanceof WildfireIncident
-                ? List.of(UnitType.LOGISTICS, UnitType.SAR, UnitType.MEDICAL)
-                : List.of(UnitType.SAR, UnitType.LOGISTICS, UnitType.MEDICAL);
-        for (UnitType preferred : preferredOrder) {
-            for (ResponseUnit candidate : pool) {
-                if (candidate.getUnitType() == preferred) {
-                    return candidate;
-                }
-            }
-        }
-        return pool.getFirst();
     }
 
     private void updateSelectionBar() {

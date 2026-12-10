@@ -27,7 +27,6 @@ import com.vaadin.flow.component.textfield.NumberField;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.upload.Upload;
-import com.vaadin.flow.component.UI;
 import com.vaadin.flow.data.value.ValueChangeMode;
 import com.vaadin.flow.router.BeforeEnterEvent;
 import com.vaadin.flow.router.BeforeEnterObserver;
@@ -319,31 +318,12 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
 
     private <T> void runAiTask(Button button, ProgressBar progressBar, Supplier<T> operation,
                                Consumer<T> onSuccess) {
-        UI ui = getUI().orElse(null);
-        if (ui == null) {
-            return;
-        }
-        button.setEnabled(false);
-        progressBar.setVisible(true);
-        UiBackgroundTask.submit(ui, operation, onSuccess, failure -> {
-            if (failure instanceof DomainException domainException) {
-                ViewStyles.notifyError(domainException.getMessage());
-            } else {
-                ViewStyles.notifyError("Terjadi kesalahan saat memproses AI. Silakan coba lagi.");
-            }
-        }, () -> {
-            progressBar.setVisible(false);
-            button.setEnabled(true);
-        });
+        ViewActions.runAiTask(this, button, progressBar, operation, onSuccess);
     }
 
     private void configureFilters() {
-        searchField.setPlaceholder("Cari judul atau lokasi...");
-        searchField.setPrefixComponent(VaadinIcon.SEARCH.create());
-        searchField.setClearButtonVisible(true);
+        ViewActions.configureSearchField(searchField, "Cari judul atau lokasi...", this::refreshData);
         searchField.setMinWidth("240px");
-        searchField.setValueChangeMode(ValueChangeMode.EAGER);
-        searchField.addValueChangeListener(e -> refreshData());
 
         statusFilter.setItems(IncidentStatusFilter.values());
         statusFilter.setItemLabelGenerator(IncidentStatusFilter::getLabel);
@@ -942,56 +922,14 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
     }
 
     private int deployStandbyByPriority() {
-        List<AbstractDisasterIncident> allIncidents = crisisUseCase.listUserIncidents(
-                currentUser.getId(), IncidentStatusFilter.ALL, IncidentTypeFilter.ALL, SortOption.NEWEST_FIRST
+        return ViewActions.deployStandbyUnitsByPriority(
+                currentUser.getId(), crisisUseCase, deploymentUseCase
         );
-        List<ResponseUnit> allUnits = deploymentUseCase.listUserUnits(currentUser.getId());
-        Map<String, List<ResponseUnit>> currentMap = allUnits.stream()
-                .filter(u -> u.getStatus() == UnitStatus.DEPLOYED && u.getAssignedIncidentId() != null)
-                .collect(Collectors.groupingBy(ResponseUnit::getAssignedIncidentId));
-
-        List<AbstractDisasterIncident> uncovered = allIncidents.stream()
-                .filter(AbstractDisasterIncident::isOpen)
-                .filter(i -> currentMap.getOrDefault(i.getId(), List.of()).isEmpty())
-                .sorted(Comparator.comparingDouble(AbstractDisasterIncident::getSeverityScore).reversed())
-                .toList();
-
-        List<ResponseUnit> pool = allUnits.stream()
-                .filter(u -> u.getStatus() == UnitStatus.STANDBY)
-                .collect(Collectors.toCollection(ArrayList::new));
-
-        int deployed = 0;
-        for (AbstractDisasterIncident incident : uncovered) {
-            if (pool.isEmpty()) {
-                break;
-            }
-            ResponseUnit best = pickBestStandbyUnit(incident, pool);
-            deploymentUseCase.deployUnit(currentUser.getId(), best.getId(), incident.getId());
-            pool.remove(best);
-            deployed++;
-        }
-        return deployed;
-    }
-
-    private static ResponseUnit pickBestStandbyUnit(AbstractDisasterIncident incident, List<ResponseUnit> pool) {
-        List<UnitType> preferredOrder = incident instanceof WildfireIncident
-                ? List.of(UnitType.LOGISTICS, UnitType.SAR, UnitType.MEDICAL)
-                : List.of(UnitType.SAR, UnitType.LOGISTICS, UnitType.MEDICAL);
-        for (UnitType preferred : preferredOrder) {
-            for (ResponseUnit candidate : pool) {
-                if (candidate.getUnitType() == preferred) {
-                    return candidate;
-                }
-            }
-        }
-        return pool.getFirst();
     }
 
     private void seedSampleUnitsOnly() {
         try {
-            deploymentUseCase.createUnit(currentUser.getId(), UnitType.SAR, "Tim SAR Danau Toba", 14);
-            deploymentUseCase.createUnit(currentUser.getId(), UnitType.MEDICAL, "Tim Medis RSU Tarutung", 16);
-            deploymentUseCase.createUnit(currentUser.getId(), UnitType.LOGISTICS, "Konvoi Logistik Sumatera", 22);
+            ViewActions.seedSampleFleet(currentUser.getId(), deploymentUseCase);
             refreshData();
             ViewStyles.notifySuccess("3 unit respon contoh siap ditugaskan ke insiden aktif.");
         } catch (DomainException ex) {
@@ -1541,22 +1479,37 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         dialog.open();
     }
 
-    private VerticalLayout buildAiIncidentsTab(Dialog parentDialog) {
-        Paragraph hint = new Paragraph("Ketik skenario yang diinginkan, tinjau hasilnya di tabel pratinjau, lalu simpan ke database.");
+    private record AiPromptHeader(Paragraph hint, TextArea promptArea, HorizontalLayout chipRow,
+                                  ProgressBar progressBar) {
+    }
+
+    private AiPromptHeader buildAiPromptHeader(String hintText, String fieldLabel, String placeholder,
+                                               String... chips) {
+        Paragraph hint = new Paragraph(hintText);
         hint.getStyle().set(STYLE_MARGIN, "0").set(STYLE_COLOR, COLOR_MUTED).set(STYLE_FONT_SIZE, FONT_SIZE_HINT);
 
-        TextArea promptArea = new TextArea("Prompt Skenario Insiden");
+        TextArea promptArea = new TextArea(fieldLabel);
         promptArea.setWidthFull();
-        promptArea.setPlaceholder("Contoh: Buatkan 3 insiden banjir bandang dan gempa bumi di sekitar Danau Toba");
+        promptArea.setPlaceholder(placeholder);
 
-        HorizontalLayout chipRow = promptChipsRow(promptArea,
-                "Buatkan 3 insiden banjir bandang dan gempa di Danau Toba",
-                "Simulasikan 3 kebakaran hutan saat angin kencang di Sumatera"
-        );
+        HorizontalLayout chipRow = promptChipsRow(promptArea, chips);
 
         ProgressBar progressBar = new ProgressBar();
         progressBar.setIndeterminate(true);
         progressBar.setVisible(false);
+        return new AiPromptHeader(hint, promptArea, chipRow, progressBar);
+    }
+
+    private VerticalLayout buildAiIncidentsTab(Dialog parentDialog) {
+        AiPromptHeader header = buildAiPromptHeader(
+                "Ketik skenario yang diinginkan, tinjau hasilnya di tabel pratinjau, lalu simpan ke database.",
+                "Prompt Skenario Insiden",
+                "Contoh: Buatkan 3 insiden banjir bandang dan gempa bumi di sekitar Danau Toba",
+                "Buatkan 3 insiden banjir bandang dan gempa di Danau Toba",
+                "Simulasikan 3 kebakaran hutan saat angin kencang di Sumatera"
+        );
+        TextArea promptArea = header.promptArea();
+        ProgressBar progressBar = header.progressBar();
 
         Grid<AiGeneratedIncident> previewGrid = buildIncidentPreviewGrid();
         previewGrid.setVisible(false);
@@ -1570,15 +1523,10 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
         generateBtn.addThemeVariants(ButtonVariant.LUMO_CONTRAST);
         generateBtn.setDisableOnClick(true);
         generateBtn.addClickListener(e -> runAiTask(generateBtn, progressBar,
-                () -> crisisAiUseCase.generatePreview(promptArea.getValue()), generated -> {
-            candidates.clear();
-            candidates.addAll(generated);
-            previewGrid.setItems(candidates);
-            previewGrid.asMultiSelect().select(candidates);
-            previewGrid.setVisible(true);
-            saveBtn.setVisible(!candidates.isEmpty());
-            ViewStyles.notifyInfo("Pratinjau siap: " + candidates.size() + " kandidat insiden.");
-        }));
+                () -> crisisAiUseCase.generatePreview(promptArea.getValue()), generated -> ViewActions.populateAiPreviewGrid(
+                candidates, generated, previewGrid, saveBtn,
+                "Pratinjau siap: " + generated.size() + " kandidat insiden."
+        )));
 
         saveBtn.addClickListener(e -> ViewStyles.runSafely(() -> {
             Set<AiGeneratedIncident> selected = previewGrid.getSelectedItems();
@@ -1589,28 +1537,25 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
             ViewStyles.notifySuccess(saved.size() + " insiden berhasil disimpan.");
         }));
 
-        VerticalLayout panel = new VerticalLayout(hint, promptArea, chipRow, new HorizontalLayout(generateBtn, saveBtn), progressBar, previewGrid);
+        VerticalLayout panel = new VerticalLayout(
+                header.hint(), promptArea, header.chipRow(),
+                new HorizontalLayout(generateBtn, saveBtn), progressBar, previewGrid
+        );
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;
     }
 
     private VerticalLayout buildAiFullScenarioTab(Dialog parentDialog) {
-        Paragraph hint = new Paragraph("Buat paket simulasi lengkap (daftar insiden sekaligus armada unit penyelamat) dari satu prompt.");
-        hint.getStyle().set(STYLE_MARGIN, "0").set(STYLE_COLOR, COLOR_MUTED).set(STYLE_FONT_SIZE, FONT_SIZE_HINT);
-
-        TextArea promptArea = new TextArea("Prompt Skenario Lengkap");
-        promptArea.setWidthFull();
-        promptArea.setPlaceholder("Contoh: Simulasi gempa & banjir di Toba lengkap dengan tim SAR, medis, dan logistik");
-
-        HorizontalLayout chipRow = promptChipsRow(promptArea,
+        AiPromptHeader header = buildAiPromptHeader(
+                "Buat paket simulasi lengkap (daftar insiden sekaligus armada unit penyelamat) dari satu prompt.",
+                "Prompt Skenario Lengkap",
+                "Contoh: Simulasi gempa & banjir di Toba lengkap dengan tim SAR, medis, dan logistik",
                 "Simulasi gempa & banjir Danau Toba beserta tim SAR, medis, dan logistik",
                 "Skenario darurat kebakaran lahan & evakuasi warga dengan unit penyelamat"
         );
-
-        ProgressBar progressBar = new ProgressBar();
-        progressBar.setIndeterminate(true);
-        progressBar.setVisible(false);
+        TextArea promptArea = header.promptArea();
+        ProgressBar progressBar = header.progressBar();
 
         H3 scenarioTitle = new H3();
         scenarioTitle.getStyle().set(STYLE_MARGIN, "0");
@@ -1669,7 +1614,10 @@ public class CommandCenterView extends VerticalLayout implements BeforeEnterObse
             ));
         }));
 
-        VerticalLayout panel = new VerticalLayout(hint, promptArea, chipRow, new HorizontalLayout(generateBtn, saveBtn), progressBar, previewBox);
+        VerticalLayout panel = new VerticalLayout(
+                header.hint(), promptArea, header.chipRow(),
+                new HorizontalLayout(generateBtn, saveBtn), progressBar, previewBox
+        );
         panel.setPadding(false);
         panel.setSpacing(true);
         return panel;

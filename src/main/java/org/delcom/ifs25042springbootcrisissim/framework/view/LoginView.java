@@ -2,10 +2,7 @@ package org.delcom.ifs25042springbootcrisissim.framework.view;
 
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
@@ -26,15 +23,10 @@ import org.delcom.ifs25042springbootcrisissim.usecase.AuthUseCase;
 public class LoginView extends Div implements BeforeEnterObserver {
 
     public LoginView(AuthUseCase authUseCase) {
-        VerticalLayout card = new VerticalLayout();
-        card.addClassName("crisis-auth-box");
-        card.setPadding(false);
-        card.setSpacing(true);
-
-        H2 title = new H2("Masuk");
-        title.addClassName("crisis-auth-title");
-        Paragraph subtitle = new Paragraph("Masukkan username dan password operator Anda.");
-        subtitle.addClassName("crisis-auth-subtitle");
+        VerticalLayout card = ViewActions.createAuthCard(
+                "Masuk",
+                "Masukkan username dan password operator Anda."
+        );
 
         TextField usernameField = new TextField("Username");
         usernameField.setId("login-username-field");
@@ -54,16 +46,10 @@ public class LoginView extends Div implements BeforeEnterObserver {
         passwordField.addAttachListener(e -> passwordField.getElement().executeJs(
                 "const el = this.querySelector('input[slot=\"input\"]') || this.inputElement; if (el) el.id = 'login-password';"));
 
-        ProgressBar progressBar = new ProgressBar();
-        progressBar.setIndeterminate(true);
-        progressBar.setVisible(false);
+        ProgressBar progressBar = ViewActions.createIndeterminateProgressBar();
 
-        Button loginButton = new Button("Masuk");
+        Button loginButton = ViewActions.createAuthSubmitButton("Masuk");
         loginButton.setId("login-submit");
-        loginButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        loginButton.setWidthFull();
-        loginButton.setHeight("42px");
-        loginButton.getStyle().set("margin-top", "0.35rem");
 
         Runnable submitLogin = () -> {
             progressBar.setVisible(true);
@@ -88,14 +74,12 @@ public class LoginView extends Div implements BeforeEnterObserver {
         RouterLink registerLink = new RouterLink("Belum punya akun? Daftar di sini", RegisterView.class);
         registerLink.addClassName("crisis-auth-switch-link");
 
-        card.add(title, subtitle, usernameField, passwordField, progressBar, loginButton, registerLink);
+        card.add(usernameField, passwordField, progressBar, loginButton, registerLink);
         ViewStyles.buildAuthPageShell(this, card);
     }
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        if (AuthSession.isAuthenticated()) {
-            event.forwardTo(CommandCenterView.class);
-        }
+        ViewActions.redirectIfAuthenticated(event);
     }
 }

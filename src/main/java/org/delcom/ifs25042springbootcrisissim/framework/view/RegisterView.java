@@ -2,10 +2,7 @@ package org.delcom.ifs25042springbootcrisissim.framework.view;
 
 import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
-import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.html.Div;
-import com.vaadin.flow.component.html.H2;
-import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
@@ -26,15 +23,10 @@ import org.delcom.ifs25042springbootcrisissim.usecase.AuthUseCase;
 public class RegisterView extends Div implements BeforeEnterObserver {
 
     public RegisterView(AuthUseCase authUseCase) {
-        VerticalLayout card = new VerticalLayout();
-        card.addClassName("crisis-auth-box");
-        card.setPadding(false);
-        card.setSpacing(true);
-
-        H2 title = new H2("Daftar Akun");
-        title.addClassName("crisis-auth-title");
-        Paragraph subtitle = new Paragraph("Isi data berikut untuk membuat akun operator baru.");
-        subtitle.addClassName("crisis-auth-subtitle");
+        VerticalLayout card = ViewActions.createAuthCard(
+                "Daftar Akun",
+                "Isi data berikut untuk membuat akun operator baru."
+        );
 
         TextField usernameField = new TextField("Username");
         usernameField.setPlaceholder("Minimal 3 karakter");
@@ -54,15 +46,9 @@ public class RegisterView extends Div implements BeforeEnterObserver {
         passwordField.setWidthFull();
         passwordField.setRequired(true);
 
-        ProgressBar progressBar = new ProgressBar();
-        progressBar.setIndeterminate(true);
-        progressBar.setVisible(false);
+        ProgressBar progressBar = ViewActions.createIndeterminateProgressBar();
 
-        Button registerButton = new Button("Daftar");
-        registerButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY);
-        registerButton.setWidthFull();
-        registerButton.setHeight("42px");
-        registerButton.getStyle().set("margin-top", "0.35rem");
+        Button registerButton = ViewActions.createAuthSubmitButton("Daftar");
 
         Runnable submitRegister = () -> {
             progressBar.setVisible(true);
@@ -91,14 +77,12 @@ public class RegisterView extends Div implements BeforeEnterObserver {
         RouterLink loginLink = new RouterLink("Sudah punya akun? Masuk di sini", LoginView.class);
         loginLink.addClassName("crisis-auth-switch-link");
 
-        card.add(title, subtitle, usernameField, fullNameField, passwordField, progressBar, registerButton, loginLink);
+        card.add(usernameField, fullNameField, passwordField, progressBar, registerButton, loginLink);
         ViewStyles.buildAuthPageShell(this, card);
     }
 
     @Override
     public void beforeEnter(BeforeEnterEvent event) {
-        if (AuthSession.isAuthenticated()) {
-            event.forwardTo(CommandCenterView.class);
-        }
+        ViewActions.redirectIfAuthenticated(event);
     }
 }
