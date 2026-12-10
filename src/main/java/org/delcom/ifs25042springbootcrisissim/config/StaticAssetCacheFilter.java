@@ -18,17 +18,23 @@ public class StaticAssetCacheFilter extends OncePerRequestFilter {
 
     static final String IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
     static final String CACHE_CONTROL_HEADER = "Cache-Control";
+    static final String SOURCE_MAP_CONTENT_TYPE = "application/json;charset=UTF-8";
+    private static final String SOURCE_MAP_SUFFIX = ".map";
     private static final Set<String> EXACT_STATIC_PATHS = Set.of("/styles.css", "/favicon.svg", "/favicon.ico");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        if (!isCacheableStaticAsset(request.getRequestURI())) {
+        String uri = request.getRequestURI();
+        if (!isCacheableStaticAsset(uri)) {
             filterChain.doFilter(request, response);
             return;
         }
         response.setHeader(CACHE_CONTROL_HEADER, IMMUTABLE_CACHE_CONTROL);
+        if (uri.endsWith(SOURCE_MAP_SUFFIX)) {
+            response.setContentType(SOURCE_MAP_CONTENT_TYPE);
+        }
         HttpServletResponseWrapper wrapped = new HttpServletResponseWrapper(response) {
             @Override
             public void setHeader(String name, String value) {

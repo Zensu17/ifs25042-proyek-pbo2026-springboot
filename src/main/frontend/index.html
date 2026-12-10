@@ -45,6 +45,11 @@
     (() => {
       const outlet = document.getElementById('outlet');
       const bootShell = document.getElementById('crisis-boot-shell');
+      let stylesTimedOut = false;
+      const deferredLinks = Array.from(document.querySelectorAll('link[data-deferred-css="true"]'));
+      const areDeferredStylesReady = () => stylesTimedOut || deferredLinks.every(
+        (link) => link.media === 'all' || link.dataset.deferredError === 'true'
+      );
       const syncAccessibility = () => {
         const el = document.querySelector('vaadin-connection-indicator');
         if (el) {
@@ -53,12 +58,31 @@
         }
         if (!bootShell || !outlet) return;
         const hasMountedView = Boolean(outlet.querySelector('main') && outlet.querySelector('h1'));
-        if (hasMountedView && bootShell.isConnected) {
-          bootShell.remove();
-        } else if (!hasMountedView && !bootShell.isConnected) {
+        if (hasMountedView && areDeferredStylesReady()) {
+          if (bootShell.isConnected) {
+            bootShell.remove();
+          }
+        } else if (!bootShell.isConnected) {
           document.body.appendChild(bootShell);
         }
       };
+      for (const link of deferredLinks) {
+        if (link.media === 'all') continue;
+        link.addEventListener('load', () => {
+          link.media = 'all';
+          syncAccessibility();
+        }, { once: true });
+        link.addEventListener('error', () => {
+          link.dataset.deferredError = 'true';
+          syncAccessibility();
+        }, { once: true });
+      }
+      setTimeout(() => {
+        if (!areDeferredStylesReady()) {
+          stylesTimedOut = true;
+          syncAccessibility();
+        }
+      }, 2500);
       syncAccessibility();
       const observer = new MutationObserver(syncAccessibility);
       observer.observe(document.body, { childList: true, subtree: true });

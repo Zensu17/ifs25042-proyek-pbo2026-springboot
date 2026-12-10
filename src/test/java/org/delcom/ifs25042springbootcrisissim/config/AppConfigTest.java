@@ -170,6 +170,15 @@ class AppConfigTest {
                 staticRes.getHeader(StaticAssetCacheFilter.CACHE_CONTROL_HEADER));
         assertEquals("1", staticRes.getHeader("X-Custom"));
         assertEquals("2", staticRes.getHeader("X-Extra"));
+        assertNull(staticRes.getContentType());
+
+        MockHttpServletRequest mapReq = new MockHttpServletRequest("GET", "/VAADIN/build/frontend-abc.js.map");
+        MockHttpServletResponse mapRes = new MockHttpServletResponse();
+        filter.doFilter(mapReq, mapRes, (req, res) -> {
+        });
+        assertEquals(StaticAssetCacheFilter.IMMUTABLE_CACHE_CONTROL,
+                mapRes.getHeader(StaticAssetCacheFilter.CACHE_CONTROL_HEADER));
+        assertEquals(StaticAssetCacheFilter.SOURCE_MAP_CONTENT_TYPE, mapRes.getContentType());
 
         MockHttpServletRequest dynamicReq = new MockHttpServletRequest("GET", "/login");
         MockHttpServletResponse dynamicRes = new MockHttpServletResponse();
